@@ -3,7 +3,7 @@
 - **Estado:** Aceptada, con un punto pendiente
 - **Fecha:** 2026-11-29
 - **Decisores:** @RominaRamon10
-- **Tarea / PRs:** S3-12 (#46), PR #N. Lo usa S3-04 (task definitions de ECS)
+- **Tarea / PRs:** S3-12 (#46), PR #121. Lo usa S3-04 (task definitions de ECS)
 
 > **Pendiente de decisión:** confirmar con @Mariocgf, que arma las task definitions en S3-04, los nombres `/ecs/tero-<env>/<servicio>` y las opciones del `logConfiguration` de la sección "Decisión". Tiene que quedar cerrado antes del primer despliegue (S3-10): después del primer `apply`, cambiar el nombre de un log group lo borra y lo vuelve a crear, y se pierden los logs que tenía.
 
@@ -105,6 +105,7 @@ Lo declaramos explícito para no depender del valor por defecto.
 - **Lo que aceptamos:**
   - Con `non-blocking` se pueden perder líneas si CloudWatch no responde por un rato. Preferimos que la tienda siga vendiendo.
   - En dev y test hay solo 7 días de logs.
+  - **Excepción de Semgrep:** la regla `aws-cloudwatch-log-group-unencrypted` pide una clave KMS propia. Se suprime con `nosemgrep` en `infra/modules/logs/main.tf`, con referencia a este ADR: los logs ya se guardan cifrados con la clave administrada por AWS y, por [ADR-0023](ADR-0023-formato-comun-de-logs.md), no incluyen body, cookies, headers, IP ni valores de las consultas. Es un insumo para el registro de hallazgos de S4-16.
   - **Sin NAT no llegan los logs.** Las tasks corren en subredes privadas y necesitan salida a internet para llegar a CloudWatch Logs. Con el NAT apagado ([ADR-0010](ADR-0010-salida-internet-subredes-privadas.md)) tampoco pueden bajar la imagen de ECR, así que el NAT se prende antes de desplegar.
   - **`cart` y `carts`:** el log group se llama `/ecs/tero-<env>/cart`, como el repo ECR, pero dentro del JSON el campo es `"service":"carts"`, como el nombre del servicio en la red ([ADR-0012](ADR-0012-repositorios-ecr-compartidos.md)). En Logs Insights se puede filtrar por cualquiera de los dos.
 - **Qué haría cambiar esta decisión:**
