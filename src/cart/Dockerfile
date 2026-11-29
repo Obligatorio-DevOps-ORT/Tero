@@ -21,6 +21,11 @@ RUN pip install -r requirements.txt
 
 # ---------- Etapa 2: runtime ----------
 FROM python:3.12-slim
+# Aplica los parches de seguridad de Debian que la imagen base todavía no trae
+# (Trivy image, S3-06). Se borra la lista de paquetes para no agrandar la imagen.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
