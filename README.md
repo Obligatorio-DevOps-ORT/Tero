@@ -6,9 +6,40 @@ Tero es una tienda en línea basada en microservicios. Permite explorar un catá
 
 ## Requisitos previos
 
-- [Docker](https://docs.docker.com/get-docker/) 24+
-- [Docker Compose](https://docs.docker.com/compose/install/) v2.20+
-- Terraform v1.17+
+Qué hace falta depende de lo que se quiera hacer. Para probar Tero en local alcanza con el primer grupo.
+
+### Para correr Tero en local
+
+| Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
+|---|---|---|---|---|
+| [Docker Desktop](https://docs.docker.com/get-docker/) (incluye Docker Compose) | Docker 24, Compose v2.20 | Docker 29.9.3, Compose v5.7.0 | Construir las imágenes y levantar los 8 contenedores | `docker --version` y `docker compose version` |
+| [Git](https://git-scm.com/downloads) | — | 2.52.0 | Clonar el repositorio | `git --version` |
+
+### Para trabajar con la infraestructura en AWS
+
+| Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
+|---|---|---|---|---|
+| [Terraform](https://developer.hashicorp.com/terraform/install) | 1.17 ([ADR-0007](docs/adr/ADR-0007-version-terraform.md)) | 1.17.2 | Crear y modificar la infraestructura de `infra/` | `terraform version` |
+| [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) | v2 | 2.42.5 | Autenticarse contra la cuenta AWS del proyecto (región `us-east-2`) | `aws --version` |
+
+Además hacen falta credenciales de la cuenta AWS del equipo. Cómo configurarlas se explica en la sección de despliegue.
+
+### Para el flujo de trabajo del equipo
+
+| Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
+|---|---|---|---|---|
+| [GitHub CLI (gh)](https://cli.github.com/) | — | 2.103.3 | Crear PRs e issues y trabajar con el tablero desde la terminal | `gh --version` |
+
+### Notas para Windows
+
+- Usar **Git Bash** (viene con Git for Windows) para todos los comandos de este README. Los comandos como `cp` u `openssl` no funcionan en PowerShell ni en CMD.
+- **Docker Desktop necesita WSL 2.** El instalador lo ofrece; si no, ver la [guía de Docker para Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
+- Docker Desktop tiene que estar **abierto** antes de correr `docker compose`. Si no, aparece el error `failed to connect to the docker API`.
+- Opcional: instalar todo con winget:
+
+  ```bash
+  winget install Docker.DockerDesktop Git.Git GitHub.cli Hashicorp.Terraform Amazon.AWSCLI
+  ```
 
 ## Inicio rápido
 
@@ -167,14 +198,33 @@ docker compose logs -f <servicio>
 ## Estructura del repositorio
 
 ```
-app/
-├── docker-compose.yml
-├── init-db.sql
-└── src/
-    ├── catalog/        # Go - Catálogo de productos
-    ├── cart/           # Python - Carrito de compras
-    ├── checkout/       # TypeScript/NestJS - Proceso de pago
-    ├── orders/         # Go - Gestión de órdenes
-    ├── ui/             # TypeScript/Express - Frontend
-    └── admin/          # TypeScript/Express - Panel de administración
+Tero/
+├── .github/
+│   ├── workflows/ci.yml        # Pipeline de CI: tests, análisis de seguridad, build y push a ECR
+│   └── pull_request_template.md
+├── docs/
+│   ├── adr/                    # Decisiones de arquitectura (ADR-NNNN-nombre.md), con índice en README.md
+│   ├── tablero/                # Capturas del tablero Kanban (inicio, mitad y cierre)
+│   ├── pr-con-revision/        # Evidencia de un PR con revisión real
+│   └── observaciones-auditor.md  # Cómo se resolvió cada observación del auditor
+├── infra/                      # Infraestructura como código (Terraform)
+│   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
+│   ├── global/                 # Recursos compartidos entre ambientes (repositorios ECR)
+│   ├── modules/                # Módulos reutilizables (red, cluster ECS, ECR, …)
+│   └── *.tf                    # Configuración raíz de cada ambiente (un workspace por ambiente)
+├── src/
+│   ├── catalog/                # Go - Catálogo de productos
+│   ├── cart/                   # Python - Carrito de compras
+│   ├── checkout/               # TypeScript/NestJS - Proceso de pago
+│   ├── orders/                 # Go - Gestión de órdenes
+│   ├── ui/                     # TypeScript/Express - Frontend
+│   └── admin/                  # TypeScript/Express - Panel de administración
+├── .env.example                # Plantilla de variables de entorno (copiar a .env; ver "Variables de entorno")
+├── .gitignore                  # Excluye .env y el estado de Terraform
+├── .gitleaks.toml              # Configuración del escaneo de secretos
+├── docker-compose.yml          # Levanta los 8 contenedores en local
+└── init-db.sql                 # Al iniciar PostgreSQL por primera vez: crea catalogdb y cartdb, da permisos 
+                                  a retail_user y crea la tabla del carrito
 ```
+
+Cada microservicio de `src/` tiene su propio `Dockerfile` (multi-stage, usuario no-root) y su `.dockerignore`.
