@@ -43,7 +43,16 @@ jobs:
       - name: Escanear con Semgrep
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.186.0 \
-            semgrep scan --config p/default --metrics=off --error
+            semgrep scan --config p/default --metrics=off --error \
+            --json-output=semgrep.json
+
+      - name: Guardar el reporte de Semgrep
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reporte-semgrep
+          path: semgrep.json
+          retention-days: 30
 
   trivy:
     name: Dependencias vulnerables (Trivy)

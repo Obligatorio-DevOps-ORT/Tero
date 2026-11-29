@@ -5,3 +5,5 @@
 .terraform/
 *.tfstate
 *.tfstate.*
+# Reporte de Semgrep que genera el escaneo en local (en el CI se guarda como artifact)
+semgrep.json
