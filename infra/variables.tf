@@ -41,3 +41,9 @@ variable "fargate_base" {
   type        = number
   default     = 0
 }
+
+
+variable "log_retention_days" {
+  description = "Dias que se guardan los logs de los servicios en CloudWatch Logs"
+  type        = number
+}

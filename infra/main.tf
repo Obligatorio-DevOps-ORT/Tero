@@ -1,3 +1,7 @@
+locals {
+  services = ["catalog", "cart", "orders", "checkout", "ui", "admin"]
+}
+
 resource "terraform_data" "env_guard" {
   lifecycle {
     precondition {
@@ -23,4 +27,12 @@ module "ecs_cluster" {
   name                      = "tero-${var.env}"
   enable_container_insights = var.enable_container_insights
   fargate_base              = var.fargate_base
+}
+
+module "logs" {
+  source = "./modules/logs"
+
+  name           = "tero-${var.env}"
+  services       = toset(local.services)
+  retention_days = var.log_retention_days
 }
