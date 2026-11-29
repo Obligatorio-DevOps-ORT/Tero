@@ -1,6 +1,5 @@
 # Cifrado con la clave administrada por AWS, sin KMS propia: excepcion justificada en ADR-0024
 # nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
-
 resource "aws_cloudwatch_log_group" "this" {
   for_each = var.services
 
