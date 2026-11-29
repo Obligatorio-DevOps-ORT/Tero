@@ -92,11 +92,11 @@ docker compose logs -f <servicio>
           │            Node.js 22 / Express                  │
           └───────┬──────────┬──────────┬────────────┬───────┘
                   │          │          │            │  HTTP (proxy)
-        ┌─────────▼────┐ ┌───▼─────┐ ┌──▼────────┐ ┌▼──────────┐
+        ┌─────────▼────┐ ┌───▼─────┐ ┌──▼────────┐ ┌─▼─────────┐
         │   Catalog    │ │  Cart   │ │ Checkout  │ │  Orders   │
         │    :8080     │ │  :8080  │ │  :8080    │ │  :8080    │
         │  Go / Gin    │ │ Python  │ │ NestJS/TS │ │ Go / Gin  │
-        └──────┬───────┘ └────┬────┘ └─────┬─────┘ └─────┬─────┘
+        └──────┬───────┘ └────┬────┘ └─────┬─────┘ └──────┬────┘
                │              │            │  HTTP        │
                │              │            └─────────────►│
                │              │     ┌───────────────┐     │
@@ -164,34 +164,109 @@ docker compose logs -f <servicio>
 
 ## Variables de entorno
 
-### UI
-| Variable                        | Descripción                  | Default               |
-|---------------------------------|------------------------------|-----------------------|
-| `RETAIL_UI_ENDPOINTS_CATALOG`   | URL del servicio catalog     | `http://catalog:8080` |
-| `RETAIL_UI_ENDPOINTS_CARTS`     | URL del servicio cart        | `http://carts:8080`   |
-| `RETAIL_UI_ENDPOINTS_CHECKOUT`  | URL del servicio checkout    | `http://checkout:8080`|
-| `RETAIL_UI_ENDPOINTS_ORDERS`    | URL del servicio orders      | `http://orders:8080`  |
+La configuración se divide en dos grupos:
 
-### Catalog / Orders / Cart
-| Variable                               | Descripción           | Default          |
-|----------------------------------------|-----------------------|------------------|
-| `RETAIL_CATALOG_PERSISTENCE_PROVIDER`  | Tipo de persistencia  | `postgres`       |
-| `RETAIL_CATALOG_PERSISTENCE_ENDPOINT`  | Host:Puerto de la DB  | `db:5432`        |
-| `DB_PASSWORD`                          | Contraseña PostgreSQL | — (se define en `.env`) |
+1. **Secretos**: los completa cada persona en un archivo `.env` (no se sube al repositorio).
+2. **Valores fijos**: ya están en `docker-compose.yml` y no hace falta tocarlos para correr Tero en local.
 
-### Checkout
-| Variable                                   | Descripción              | Default               |
-|--------------------------------------------|--------------------------|-----------------------|
-| `RETAIL_CHECKOUT_PERSISTENCE_PROVIDER`     | Tipo de persistencia     | `redis`               |
-| `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL`    | URL de Redis             | `redis://redis:6379`  |
-| `RETAIL_CHECKOUT_ENDPOINTS_ORDERS`         | URL del servicio orders  | `http://orders:8080`  |
+### 1. Secretos (archivo `.env`)
 
-### Admin
-| Variable            | Descripción                | Default                   |
-|---------------------|----------------------------|---------------------------|
-| `ADMIN_USERNAME`    | Usuario administrador      | — (se define en `.env`)   |
-| `ADMIN_PASSWORD`    | Contraseña administrador   | — (se define en `.env`)   |
-| `ADMIN_JWT_SECRET`  | Secreto para tokens JWT    | — (se define en `.env`)   |
+El archivo [`.env.example`](.env.example) es la plantilla. Copiarlo y completar los valores:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Para qué | La usan | Cómo generar el valor |
+|---|---|---|---|
+| `DB_PASSWORD` | Contraseña del usuario `retail_user` de PostgreSQL | db, catalog, carts, orders, admin | `openssl rand -hex 32` |
+| `ADMIN_USERNAME` | Usuario para entrar al panel de administración | admin | Elegir uno (la plantilla trae `admin`) |
+| `ADMIN_PASSWORD` | Contraseña del panel de administración | admin | `openssl rand -hex 16`, o una contraseña larga elegida por vos |
+| `ADMIN_JWT_SECRET` | Clave con la que admin firma los tokens de sesión | admin | `openssl rand -hex 32` |
+
+Ejemplo de `.env` completo (los valores son marcadores, **no usar estos**):
+
+```dotenv
+DB_PASSWORD=<valor-generado>
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=<contraseña-larga>
+ADMIN_JWT_SECRET=<valor-generado>
+```
+
+Tener en cuenta:
+
+- **Si falta un secreto, Tero no arranca bien:** Docker Compose avisa `The "DB_PASSWORD" variable is not set`, y admin se detiene al iniciar si falta alguna de sus variables (no tiene valores por defecto, a propósito).
+- **Cambiar `DB_PASSWORD` después del primer arranque no alcanza:** PostgreSQL solo toma la contraseña cuando crea la base por primera vez. Para que use la nueva hay que borrar el volumen con `docker compose down -v` (**esto borra todos los datos**) y volver a levantar.
+- Cambiar `ADMIN_JWT_SECRET` invalida las sesiones abiertas del admin: hay que volver a iniciar sesión.
+
+### 2. Valores fijos (en `docker-compose.yml`)
+
+Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `ADMIN_*` se toman del `.env`.
+
+#### db (PostgreSQL)
+| Variable | Valor en docker-compose.yml |
+|---|---|
+| `POSTGRES_USER` | `retail_user` |
+| `POSTGRES_PASSWORD` | `${DB_PASSWORD}` |
+| `POSTGRES_DB` | `orders` (las bases `catalogdb` y `cartdb` las crea `init-db.sql`) |
+
+#### catalog
+| Variable | Valor en docker-compose.yml |
+|---|---|
+| `GIN_MODE` | `release` |
+| `RETAIL_CATALOG_PERSISTENCE_PROVIDER` | `postgres` |
+| `RETAIL_CATALOG_PERSISTENCE_ENDPOINT` | `db:5432` |
+| `RETAIL_CATALOG_PERSISTENCE_DB_NAME` | `catalogdb` |
+| `RETAIL_CATALOG_PERSISTENCE_USER` | `retail_user` |
+| `RETAIL_CATALOG_PERSISTENCE_PASSWORD` | `${DB_PASSWORD}` |
+
+#### carts
+| Variable | Valor en docker-compose.yml |
+|---|---|
+| `CART_PERSISTENCE_PROVIDER` | `postgres` |
+| `CART_POSTGRES_HOST` | `db` |
+| `CART_POSTGRES_PORT` | `5432` |
+| `CART_POSTGRES_DB` | `cartdb` |
+| `CART_POSTGRES_USER` | `retail_user` |
+| `CART_POSTGRES_PASSWORD` | `${DB_PASSWORD}` |
+| `PORT` | `8080` |
+
+#### orders
+| Variable | Valor en docker-compose.yml |
+|---|---|
+| `GIN_MODE` | `release` |
+| `RETAIL_ORDERS_PERSISTENCE_ENDPOINT` | `db:5432` |
+| `RETAIL_ORDERS_PERSISTENCE_NAME` | `orders` |
+| `RETAIL_ORDERS_PERSISTENCE_USERNAME` | `retail_user` |
+| `RETAIL_ORDERS_PERSISTENCE_PASSWORD` | `${DB_PASSWORD}` |
+
+#### checkout
+| Variable | Valor en docker-compose.yml |
+|---|---|
+| `RETAIL_CHECKOUT_PERSISTENCE_PROVIDER` | `redis` |
+| `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL` | `redis://redis:6379` |
+| `RETAIL_CHECKOUT_ENDPOINTS_ORDERS` | `http://orders:8080` |
+
+#### ui
+| Variable | Valor en docker-compose.yml |
+|---|---|
+| `RETAIL_UI_ENDPOINTS_CATALOG` | `http://catalog:8080` |
+| `RETAIL_UI_ENDPOINTS_CARTS` | `http://carts:8080` |
+| `RETAIL_UI_ENDPOINTS_CHECKOUT` | `http://checkout:8080` |
+| `RETAIL_UI_ENDPOINTS_ORDERS` | `http://orders:8080` |
+
+#### admin
+| Variable | Valor en docker-compose.yml |
+|---|---|
+| `DB_HOST` | `db` |
+| `DB_PORT` | `5432` |
+| `DB_USER` | `retail_user` |
+| `DB_PASSWORD` | `${DB_PASSWORD}` |
+| `ADMIN_USERNAME` | `${ADMIN_USERNAME}` |
+| `ADMIN_PASSWORD` | `${ADMIN_PASSWORD}` |
+| `ADMIN_JWT_SECRET` | `${ADMIN_JWT_SECRET}` |
+
+Los nombres `db`, `redis`, `catalog`, etc. son los nombres de los servicios en `docker-compose.yml`: dentro de la red de Compose cada contenedor encuentra a los otros por ese nombre. En AWS estos valores los van a definir las task definitions de ECS (ver la sección de despliegue).
 
 ---
 
