@@ -115,3 +115,7 @@ Lo declaramos explícito para no depender del valor por defecto.
 - **Pendientes:**
   - S3-04: `logConfiguration` de cada task definition con estos valores, y `GIN_MODE=release` en catalog y orders para que Gin no escriba líneas `[GIN-debug]` en texto.
   - Después del primer despliegue en dev (S3-10): verificar que lleguen los logs de los 6 servicios con la consulta de Logs Insights de arriba y guardar una captura como evidencia.
+
+## Uso de IA
+
+El análisis de opciones, el módulo de Terraform y la redacción de este ADR se hicieron con apoyo de Claude (Anthropic). Las decisiones las tomó Cont./Obs., entre ellas el formato de nombres `/ecs/tero-<env>/<servicio>`, elegido después de compararlo con el estilo `tero-<env>-<servicio>` del resto de `infra/`. Los cambios los aplicó y probó Cont./Obs.: `terraform fmt` y `terraform validate` en local, y en el PR los `Terraform plan` de dev, test y prod, con 6 log groups a crear por ambiente y ningún cambio en la red ni en el cluster. El hallazgo de Semgrep (`aws-cloudwatch-log-group-unencrypted`) se reprodujo, se analizó y se registró como excepción justificada en este mismo ADR.
