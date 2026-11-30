@@ -86,9 +86,22 @@ Más detalle sobre cada variable en [Variables de entorno](#variables-de-entorno
 > sed -i "s/^ADMIN_JWT_SECRET=.*/ADMIN_JWT_SECRET=$(openssl rand -hex 32)/" .env
 > ```
 
-### 3. Abrir Docker Desktop
+### 3. Abrir Docker Desktop y esperar a que el motor esté listo
 
-Tiene que estar abierto y con el motor iniciado antes de seguir.
+Docker Desktop es la aplicación que ejecuta los contenedores. Tiene dos partes: la **ventana** (lo que se ve) y el **motor** (Docker Engine, que en Windows corre dentro de WSL 2). Al abrir la aplicación, el motor tarda unos segundos (a veces cerca de un minuto) en arrancar, y hasta entonces ningún comando `docker` funciona.
+
+1. Abrir **Docker Desktop** desde el menú Inicio de Windows.
+2. Esperar a que el motor esté iniciado: en la ventana de Docker Desktop, abajo a la izquierda, tiene que decir **Engine running**.
+3. Comprobarlo desde Git Bash:
+
+   ```bash
+   docker info --format "{{.ServerVersion}}"
+   ```
+
+   - Si muestra un número de versión (por ejemplo `29.9.3`), el motor está listo.
+   - Si muestra `failed to connect to the docker API`, el motor todavía no arrancó (o Docker Desktop está cerrado): esperar unos segundos y repetir.
+
+> 💡 Para no tener que abrirlo cada vez: en Docker Desktop, *Settings → General → Start Docker Desktop when you sign in to your computer*.
 
 ### 4. Construir las imágenes y levantar los servicios
 
