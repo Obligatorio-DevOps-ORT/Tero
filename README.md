@@ -41,26 +41,100 @@ Además hacen falta credenciales de la cuenta AWS del equipo. Cómo configurarla
   winget install Docker.DockerDesktop Git.Git GitHub.cli Hashicorp.Terraform Amazon.AWSCLI
   ```
 
-## Inicio rápido
+## Cómo levantar Tero en local
 
-Antes de levantar los servicios, crear el archivo de variables de entorno a partir de la plantilla y completar los valores (el archivo `.env` no se sube al repo):
+Todos los comandos se corren desde la carpeta raíz del repositorio (en Windows, con Git Bash).
+
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/Obligatorio-DevOps-ORT/Tero.git
+cd Tero
+```
+
+### 2. Crear el archivo `.env`
 
 ```bash
 cp .env.example .env
 ```
 
-Después, levantar los servicios:
+Abrir `.env` con un editor y completar los cuatro valores. Ver [Variables de entorno](#variables-de-entorno) para saber qué es cada uno y cómo generarlo (por ejemplo, `openssl rand -hex 32`).
+
+### 3. Abrir Docker Desktop
+
+Tiene que estar abierto y con el motor iniciado antes de seguir.
+
+### 4. Construir las imágenes y levantar los servicios
 
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
 
-| Servicio | URL                   |
-|----------|-----------------------|
-| Tienda   | http://localhost:8080 |
-| Admin    | http://localhost:8081 |
+- `--build` construye las imágenes a partir de los `Dockerfile` de `src/`.
+- `-d` deja los contenedores corriendo en segundo plano y libera la terminal.
 
-Las credenciales del panel de administración son las que se definan en `ADMIN_USERNAME` y `ADMIN_PASSWORD` del archivo `.env`.
+> ⏱️ La **primera vez** tarda bastante (unos 20 minutos, según la máquina y la conexión) porque descarga las imágenes base y compila los 6 servicios. Las siguientes veces usa la caché y tarda segundos.
+
+### 5. Verificar que estén los 8 contenedores
+
+```bash
+docker compose ps
+```
+
+Tienen que aparecer `db`, `redis`, `catalog`, `carts`, `orders`, `checkout`, `ui` y `admin`, todos con estado `Up` (y `db` con `(healthy)`).
+
+Dos cosas a tener en cuenta:
+
+- `docker compose ps` **solo muestra los contenedores en ejecución**: si uno se detuvo, no aparece. Para ver también los detenidos: `docker compose ps -a`.
+- Si el tiempo de `Up` de un servicio vuelve a pocos segundos cada vez que se consulta, el contenedor se está **reiniciando en bucle** (por ejemplo, porque la base no está disponible). Para ver el motivo:
+
+```bash
+docker compose logs <servicio>
+```
+
+### 6. Abrir la aplicación
+
+| Servicio | URL | Acceso |
+|----------|-----|--------|
+| Tienda | http://localhost:8080 | Libre |
+| Admin | http://localhost:8081 | Usuario y contraseña definidos en `ADMIN_USERNAME` y `ADMIN_PASSWORD` del `.env` |
+
+Prueba rápida: en la tienda, agregar un producto al carrito y completar un pedido; en el admin, ver que el pedido aparece.
+
+### 7. (Opcional) Entrar a la base de datos o a Redis
+
+PostgreSQL y Redis **no publican puertos** en la máquina (solo son accesibles desde la red interna de Compose). Para consultarlos se entra al contenedor:
+
+```bash
+# PostgreSQL: listar las bases (tienen que aparecer orders, catalogdb y cartdb)
+docker compose exec db psql -U retail_user -d orders -P pager=off -c "\l"
+
+# PostgreSQL: abrir una consola interactiva (\q para salir)
+docker compose exec db psql -U retail_user -d orders
+
+# Redis (tiene que responder PONG)
+docker compose exec redis redis-cli ping
+```
+
+### 8. Detener los servicios
+
+```bash
+docker compose down        # detiene y borra los contenedores; los datos se conservan
+docker compose down -v     # además borra el volumen de la base: se pierden todos los datos
+```
+
+### Problemas frecuentes
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `no configuration file provided: not found` | El comando se corrió fuera de la carpeta del repositorio | `cd` a la carpeta `Tero` y repetir |
+| `failed to connect to the docker API` | Docker Desktop está cerrado | Abrir Docker Desktop, esperar a que inicie y repetir |
+| Después de reiniciar la PC o Docker Desktop faltan `db`, `redis` y `ui` (`docker compose ps -a` los muestra como `Exited (255)`) y otros servicios se reinician cada pocos segundos | Docker se apagó sin `docker compose down`; esos tres servicios no tienen política de reinicio en `docker-compose.yml` | `docker compose up -d`. Para evitarlo, correr `docker compose down` antes de apagar la PC |
+| `The "DB_PASSWORD" variable is not set` (u otra variable) | Falta el archivo `.env` o tiene valores vacíos | Crear o completar el `.env` (paso 2) |
+| `admin` se detiene o se reinicia al arrancar | Falta alguna variable `ADMIN_*` o `DB_PASSWORD` en el `.env` | Completar el `.env` y correr `docker compose up -d` |
+| `password authentication failed for user "retail_user"` | Se cambió `DB_PASSWORD` después del primer arranque | `docker compose down -v` (borra los datos) y volver a levantar |
+| `port is already allocated` | Otro programa usa el puerto 8080 u 8081 | Cerrar ese programa o detener el otro contenedor |
+| La tienda no abre después de levantar un solo servicio | `docker compose up -d <servicio>` levanta solo ese servicio y sus dependencias | Correr `docker compose up -d` sin nombre y revisar `docker compose ps` |
 
 ## Comandos útiles
 
