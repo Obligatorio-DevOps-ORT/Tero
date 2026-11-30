@@ -174,6 +174,7 @@ docker compose down -v     # además borra el volumen de la base: se pierden tod
 | `password authentication failed for user "retail_user"` | Se cambió `DB_PASSWORD` después del primer arranque | `docker compose down -v` (borra los datos) y volver a levantar |
 | `port is already allocated` | Otro programa usa el puerto 8080 u 8081 | Cerrar ese programa o detener el otro contenedor |
 | La tienda no abre después de levantar un solo servicio | `docker compose up -d <servicio>` levanta solo ese servicio y sus dependencias | Correr `docker compose up -d` sin nombre y revisar `docker compose ps` |
+| Un producto creado desde el admin no aparece en la tienda | catalog devuelve los productos de a 10 y la tienda pide solo la primera página; además el admin los crea sin categoría. Viene del proyecto original ([visto en S1-07](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/7)) | No es un error de instalación: el producto está guardado. Si se borra otro, aparece |
 
 ## Despliegue en AWS
 
@@ -181,8 +182,8 @@ docker compose down -v     # además borra el volumen de la base: se pierden tod
 
 Mientras tanto:
 
-- La infraestructura se define con Terraform en [`infra/`](infra/) (red, cluster de ECS y repositorios de ECR), con un workspace por ambiente (dev, test y prod).
-- El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) construye las imágenes y las sube a ECR etiquetadas con el SHA del commit.
+- La infraestructura se define con Terraform en [`infra/`](infra/) (red, cluster de ECS, repositorios de ECR y log groups de CloudWatch), con un workspace por ambiente (dev, test y prod).
+- El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada PR: detección de secretos (Gitleaks), análisis estático (Semgrep), dependencias vulnerables (Trivy), build de las 6 imágenes y `terraform fmt`, `validate` y `plan` por ambiente. Al mergear a `main`, además sube las imágenes a ECR etiquetadas con el SHA del commit.
 - Las decisiones de diseño, con sus alternativas, están en [`docs/adr/`](docs/adr/README.md).
 
 ## Comandos útiles
@@ -198,7 +199,7 @@ docker compose logs -f <servicio>
 docker compose ps -a
 ```
 
-Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#cómo-levantar-tero-en-local).`
+Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#cómo-levantar-tero-en-local).
 
 ---
 
@@ -397,7 +398,7 @@ Los nombres `db`, `redis`, `catalog`, etc. son los nombres de los servicios en `
 ```
 Tero/
 ├── .github/
-│   ├── workflows/ci.yml        # Pipeline de CI: tests, análisis de seguridad, build y push a ECR
+│   ├── workflows/ci.yml        # CI: secretos, análisis estático, dependencias, build, Terraform y push a ECR
 │   └── pull_request_template.md
 ├── docs/
 │   ├── adr/                    # Decisiones de arquitectura (ADR-NNNN-nombre.md), con índice en README.md
@@ -407,7 +408,7 @@ Tero/
 ├── infra/                      # Infraestructura como código (Terraform)
 │   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
 │   ├── global/                 # Recursos compartidos entre ambientes (repositorios ECR)
-│   ├── modules/                # Módulos reutilizables (red, cluster ECS, ECR, …)
+│   ├── modules/                # Módulos reutilizables (red, cluster ECS, ECR, logs de CloudWatch, …)
 │   └── *.tf                    # Configuración raíz de cada ambiente (un workspace por ambiente)
 ├── src/
 │   ├── catalog/                # Go - Catálogo de productos
