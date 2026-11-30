@@ -1,9 +1,9 @@
 # ADR-0022: Seguridad del pipeline: Gitleaks, Semgrep y actions fijadas a SHA
 
 - **Estado:** Aceptada (Semgrep y las actions fijadas a SHA entraron con el PR #112; Semgrep es check obligatorio del ruleset)
-- **Fecha:** 2026-11-09 (Gitleaks) · 2026-11-22 (Semgrep y actions fijadas a SHA)
+- **Fecha:** 2026-11-09 (Gitleaks) · 2026-11-22 (Semgrep y actions fijadas a SHA) · 2026-11-29 (actions a Node 24, Gitleaks fijado y reporte de Semgrep)
 - **Decisores:** @nicokuro (propuesta), revisado por @Mariocgf y @RominaRamon10
-- **Tareas / PRs:** S1-11 (#86), S2-07 (#112), S2-16, S3-06
+- **Tareas / PRs:** S1-11 (#86), S2-07 (#112), S2-16, S3-06, S4-21 (#122)
 
 ## Contexto
 
@@ -20,7 +20,7 @@ Hay tres condiciones que pesan en la decisión:
 ### 1. Detector de secretos: Gitleaks
 
 - Corre en cada PR hacia `main` y en cada push a `main`, como job propio ("Detección de secretos (Gitleaks)"). Es un **check obligatorio** del ruleset.
-- Se ejecuta con la **imagen de Docker** de Gitleaks (`docker run ... gitleaks git /repo`), con el mismo comando que en local.
+- Se ejecuta con la **imagen de Docker** de Gitleaks, **fijada** a `zricethezav/gitleaks:v8.30.1` (`docker run ... gitleaks git /repo`), con el mismo comando que en local.
 - Baja el repo con todo el historial (`fetch-depth: 0`), porque Gitleaks revisa commits, no solo archivos.
 - **Escanea solo el rango de commits nuevos** (`--log-opts`):
   - En un PR: de la base del PR al último commit del PR.
@@ -46,6 +46,7 @@ Hay tres condiciones que pesan en la decisión:
   - `p/default` es el ruleset general (693 reglas). Cubre Go, Python, TypeScript, Terraform, Dockerfiles y YAML de una sola pasada.
   - `--error` hace que el job falle con cualquier hallazgo. Sin ese flag, Semgrep termina con éxito aunque encuentre problemas.
   - `--metrics=off`: no se envían estadísticas de uso.
+  - El resultado completo se guarda en cada corrida como artifact (**`reporte-semgrep`**, en JSON) durante 30 días, aunque el job falle. Ahí queda cada hallazgo con su regla, archivo y línea, y los marcados con `nosemgrep`: es la evidencia para el informe de análisis estático (S4-15 y S4-16).
 - **Umbral: cero hallazgos**, de cualquier severidad. La primera corrida encontró 9 y se resolvieron todos antes de activar el job:
 
   | Hallazgo | Dónde | Resolución |
@@ -61,15 +62,18 @@ Hay tres condiciones que pesan en la decisión:
 Todas las actions del workflow se referencian por el **SHA completo del commit**, con la versión en un comentario:
 
 ```yaml
-uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 ```
 
 | Action | Versión |
 | --- | --- |
-| `actions/checkout` | v4.4.0 |
-| `aws-actions/configure-aws-credentials` | v4.3.1 |
+| `actions/checkout` | v7.0.1 |
+| `actions/upload-artifact` | v7.0.2 |
+| `aws-actions/configure-aws-credentials` | v6.3.0 |
 | `aws-actions/amazon-ecr-login` | v2.2.0 |
-| `hashicorp/setup-terraform` | v3.1.2 |
+| `hashicorp/setup-terraform` | v4.0.1 |
+
+Todas usan Node 24: GitHub dejó de dar soporte a Node 20 en los runners (S4-21). **Criterio para actualizar:** antes de subir de versión mayor se leen las notas de la versión, y no se adopta una versión publicada hace menos de 7 días, por si está comprometida o tiene un error que todavía no se detectó. Es el mismo criterio que el `npmMinimalAgeGate` de checkout. Por eso `configure-aws-credentials` quedó en la v6.3.0 y no en la v6.3.1, que tenía 4 días.
 
 Los SHA se tomaron de los releases oficiales de cada action (`git ls-remote --tags`).
 
@@ -122,7 +126,6 @@ Los SHA se tomaron de los releases oficiales de cada action (`git ls-remote --ta
 
 ## Pendientes
 
-- **Fijar también la imagen de Gitleaks:** hoy usa `zricethezav/gitleaks:latest`, que va contra este mismo ADR. Pasar a una versión fija.
 - Agregar `needs: gitleaks` al job de build, para no publicar imágenes si Gitleaks falla en `main` (sugerido en el #103; también figura en [ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)).
 - Sumar Dependabot (ecosistema `github-actions`) para que las actions fijadas se actualicen con PRs revisables.
 - Decidir qué hacer con los secretos del historial (S2-16).
