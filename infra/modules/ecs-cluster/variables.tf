@@ -10,7 +10,7 @@ variable "enable_container_insights" {
 }
 
 variable "fargate_base" {
-  description = "Cantidad minima de tas en Fargate on-demand. El resto va a fargate_spot, 0 = todo spot"
+  description = "Cantidad minima de task en Fargate on-demand. El resto va a fargate_spot, 0 = todo spot"
   type        = number
   default     = 0
 }
