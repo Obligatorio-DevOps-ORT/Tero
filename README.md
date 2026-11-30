@@ -32,7 +32,7 @@ Además hacen falta credenciales de la cuenta AWS del equipo. Cómo configurarla
 
 ### Notas para Windows
 
-- Usar **Git Bash** (viene con Git for Windows) para todos los comandos de este README. Los comandos como `cp` u `openssl` no funcionan en PowerShell ni en CMD.
+- Usar **Git Bash** (viene con Git for Windows) para todos los comandos de este README. Comandos como `grep`, `sed` u `openssl` no están disponibles en PowerShell ni en CMD.
 - **Docker Desktop necesita WSL 2.** El instalador lo ofrece; si no, ver la [guía de Docker para Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
 - Docker Desktop tiene que estar **abierto** antes de correr `docker compose`. Si no, aparece el error `failed to connect to the docker API`.
 - Opcional: instalar todo con winget:
@@ -175,21 +175,30 @@ docker compose down -v     # además borra el volumen de la base: se pierden tod
 | `port is already allocated` | Otro programa usa el puerto 8080 u 8081 | Cerrar ese programa o detener el otro contenedor |
 | La tienda no abre después de levantar un solo servicio | `docker compose up -d <servicio>` levanta solo ese servicio y sus dependencias | Correr `docker compose up -d` sin nombre y revisar `docker compose ps` |
 
+## Despliegue en AWS
+
+> 🚧 **En construcción.** Los pasos para desplegar Tero en AWS se completan al final del proyecto (tarea S5-03), cuando estén listos todos los componentes.
+
+Mientras tanto:
+
+- La infraestructura se define con Terraform en [`infra/`](infra/) (red, cluster de ECS y repositorios de ECR), con un workspace por ambiente (dev, test y prod).
+- El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) construye las imágenes y las sube a ECR etiquetadas con el SHA del commit.
+- Las decisiones de diseño, con sus alternativas, están en [`docs/adr/`](docs/adr/README.md).
+
 ## Comandos útiles
 
 ```bash
-# Detener los servicios
-docker compose down
+# Reconstruir y reiniciar un servicio después de cambiar su código
+docker compose up --build -d <servicio>
 
-# Detener y eliminar volúmenes (resetear base de datos)
-docker compose down -v
-
-# Reconstruir un servicio específico
-docker compose up --build <servicio>
-
-# Ver logs de un servicio
+# Seguir los logs de un servicio (Ctrl+C para salir; el servicio sigue corriendo)
 docker compose logs -f <servicio>
+
+# Ver también los contenedores detenidos
+docker compose ps -a
 ```
+
+Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#cómo-levantar-tero-en-local).`
 
 ---
 
@@ -411,8 +420,7 @@ Tero/
 ├── .gitignore                  # Excluye .env y el estado de Terraform
 ├── .gitleaks.toml              # Configuración del escaneo de secretos
 ├── docker-compose.yml          # Levanta los 8 contenedores en local
-└── init-db.sql                 # Al iniciar PostgreSQL por primera vez: crea catalogdb y cartdb, da permisos 
-                                  a retail_user y crea la tabla del carrito
+└── init-db.sql                 # Primer arranque de PostgreSQL: crea catalogdb y cartdb, permisos y tabla del carrito
 ```
 
 Cada microservicio de `src/` tiene su propio `Dockerfile` (multi-stage, usuario no-root) y su `.dockerignore`.
