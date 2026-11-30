@@ -54,11 +54,37 @@ cd Tero
 
 ### 2. Crear el archivo `.env`
 
+Copiar la plantilla y abrirla con un editor:
+
 ```bash
 cp .env.example .env
+code .env        # o cualquier editor de texto, por ejemplo: notepad .env
 ```
 
-Abrir `.env` con un editor y completar los cuatro valores. Ver [Variables de entorno](#variables-de-entorno) para saber qué es cada uno y cómo generarlo (por ejemplo, `openssl rand -hex 32`).
+Completar los valores vacíos. Para cada secreto, generar un valor aleatorio en la terminal y pegarlo justo después del `=` (sin espacios ni comillas):
+
+| Variable | Cómo completarla |
+|---|---|
+| `DB_PASSWORD` | Pegar la salida de `openssl rand -hex 32` |
+| `ADMIN_USERNAME` | Dejar `admin` o elegir otro usuario |
+| `ADMIN_PASSWORD` | Pegar la salida de `openssl rand -hex 16` (es la contraseña para entrar al admin) |
+| `ADMIN_JWT_SECRET` | Pegar la salida de `openssl rand -hex 32` (un valor distinto al de `DB_PASSWORD`) |
+
+Guardar el archivo y comprobar que no quedó ninguna variable vacía (tiene que mostrar `0`):
+
+```bash
+grep -c "=$" .env
+```
+
+Más detalle sobre cada variable en [Variables de entorno](#variables-de-entorno).
+
+> **Atajo:** este bloque completa los tres secretos automáticamente sobre el `.env` recién copiado. Para ver después el usuario y la contraseña del admin: `grep ADMIN_ .env`.
+>
+> ```bash
+> sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 32)/" .env
+> sed -i "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$(openssl rand -hex 16)/" .env
+> sed -i "s/^ADMIN_JWT_SECRET=.*/ADMIN_JWT_SECRET=$(openssl rand -hex 32)/" .env
+> ```
 
 ### 3. Abrir Docker Desktop
 
