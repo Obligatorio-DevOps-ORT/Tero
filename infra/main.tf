@@ -1,4 +1,5 @@
 locals {
+  # Mantener igual que local.services en infra/global/main.tf (repos ECR): si se agrega o se saca un servicio, cambiar las dos listas
   services = ["catalog", "cart", "orders", "checkout", "ui", "admin"]
 }
 

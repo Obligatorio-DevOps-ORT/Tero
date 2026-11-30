@@ -28,7 +28,6 @@ output "ecs_cluster_arn" {
   value       = module.ecs_cluster.cluster_arn
 }
 
-
 output "log_group_names" {
   description = "Log group de CloudWatch de cada servicio (servicio => nombre), para el awslogs-group de las task definitions"
   value       = module.logs.log_group_names
