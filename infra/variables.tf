@@ -65,3 +65,9 @@ variable "enable_rds" {
   type        = bool
   default     = false
 }
+
+variable "secrets_recovery_window_in_days" {
+  description = "Dias de recuperacion de los secretos borrados (0 en dev/test)"
+  type        = number
+  default     = 0
+}

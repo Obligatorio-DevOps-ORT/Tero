@@ -36,3 +36,10 @@ module "rds" {
   skip_final_snapshot     = var.db_skip_final_snapshot
   deletion_protection     = var.db_deletion_protection
 }
+
+module "secrets" {
+  source = "./modules/secrets"
+
+  name                    = "tero-${var.env}"
+  recovery_window_in_days = var.secrets_recovery_window_in_days
+}

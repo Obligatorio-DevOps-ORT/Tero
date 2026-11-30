@@ -37,3 +37,8 @@ output "rds_master_user_secret_arn" {
   description = "ARN del secreto con las credenciales de Postgres (null si enable_rds es false)"
   value       = one(module.rds[*].master_user_secret_arn)
 }
+
+output "admin_secret_arn" {
+  description = "ARN del secreto con las credenciales de admin"
+  value       = module.secrets.admin_secret_arn
+}

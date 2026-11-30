@@ -6,3 +6,4 @@ enable_nat_gateway        = false
 enable_container_insights = true
 fargate_base              = 1
 enable_rds                = true
+secrets_recovery_window_in_days = 7
