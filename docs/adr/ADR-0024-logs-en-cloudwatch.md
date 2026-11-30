@@ -1,11 +1,9 @@
 # ADR-0024: Logs de los servicios en CloudWatch Logs, con un log group por servicio y ambiente
 
-- **Estado:** Aceptada, con un punto pendiente
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-29
-- **Decisores:** @RominaRamon10
-- **Tarea / PRs:** S3-12 (#46), PR #121. Lo usa S3-04 (task definitions de ECS)
-
-> **Pendiente de decisión:** confirmar con @Mariocgf, que arma las task definitions en S3-04, los nombres `/ecs/tero-<env>/<servicio>` y las opciones del `logConfiguration` de la sección "Decisión". Tiene que quedar cerrado antes del primer despliegue (S3-10): después del primer `apply`, cambiar el nombre de un log group lo borra y lo vuelve a crear, y se pierden los logs que tenía.
+- **Decisores:** @RominaRamon10, @Mariocgf (confirmó nombres, `logConfiguration` y execution role en el PR #121)
+- **Tarea / PRs:** S3-12 (#46), PR #121 (revisado por @nicokuro y @Mariocgf). Lo usa S3-04 (task definitions de ECS)
 
 ## Contexto
 
@@ -43,7 +41,8 @@
 
    - Sin `awslogs-create-group`: el log group ya existe porque lo crea Terraform.
    - Cada task escribe en su propio stream: `catalog/<nombre-del-contenedor>/<id-de-la-task>`.
-   - El *execution role* de las tasks necesita `logs:CreateLogStream` y `logs:PutLogEvents`, que vienen en la política administrada `AmazonECSTaskExecutionRolePolicy`.
+   - El módulo de servicios de ECS recibe el nombre del log group como variable, desde `module.logs.log_group_names["<servicio>"]`. Al usar el output, Terraform crea el log group antes que la task definition.
+   - El *execution role* de las tasks lleva la política administrada `AmazonECSTaskExecutionRolePolicy`, que permite `logs:CreateLogStream` y `logs:PutLogEvents` pero **no** `logs:CreateLogGroup`: por eso los log groups tienen que existir antes y no se usa `awslogs-create-group`. Para los secretos de S3-03 se le suma una política inline con `secretsmanager:GetSecretValue` sobre los ARN de los secretos, que la administrada no incluye.
 
 ## Alternativas consideradas
 
@@ -107,14 +106,14 @@ Lo declaramos explícito para no depender del valor por defecto.
   - En dev y test hay solo 7 días de logs.
   - **Excepción de Semgrep:** la regla `aws-cloudwatch-log-group-unencrypted` pide una clave KMS propia. Se suprime con `nosemgrep` en `infra/modules/logs/main.tf`, con referencia a este ADR: los logs ya se guardan cifrados con la clave administrada por AWS y, por [ADR-0023](ADR-0023-formato-comun-de-logs.md), no incluyen body, cookies, headers, IP ni valores de las consultas. Es un insumo para el registro de hallazgos de S4-16.
   - **Sin NAT no llegan los logs.** Las tasks corren en subredes privadas y necesitan salida a internet para llegar a CloudWatch Logs. Con el NAT apagado ([ADR-0010](ADR-0010-salida-internet-subredes-privadas.md)) tampoco pueden bajar la imagen de ECR, así que el NAT se prende antes de desplegar.
-  - **`cart` y `carts`:** el log group se llama `/ecs/tero-<env>/cart`, como el repo ECR, pero dentro del JSON el campo es `"service":"carts"`, como el nombre del servicio en la red ([ADR-0012](ADR-0012-repositorios-ecr-compartidos.md)). En Logs Insights se puede filtrar por cualquiera de los dos.
+  - **`cart` y `carts`:** el log group se llama `/ecs/tero-<env>/cart`, como el repo ECR, pero dentro del JSON el campo es `"service":"carts"`, como el nombre del servicio en la red ([ADR-0012](ADR-0012-repositorios-ecr-compartidos.md)). En Logs Insights se puede filtrar por cualquiera de los dos. En `infra/` la clave es `cart` en todos lados (ECR, log group y servicio de ECS); solo el nombre de Service Connect es `carts`, porque es el que llama ui (`http://carts:8080`).
 - **Qué haría cambiar esta decisión:**
   - Mandar los logs a más de un destino o transformarlos antes de guardarlos → FireLens.
   - Que el costo de ingesta pese frente a los créditos → bajar el volumen de logs o pasar a `INFREQUENT_ACCESS` los servicios que no tengan alarmas.
   - Que la auditoría pida guardar más tiempo o con una clave propia → subir `log_retention_days` en prod o agregar KMS.
 - **Pendientes:**
   - S3-04: `logConfiguration` de cada task definition con estos valores, y `GIN_MODE=release` en catalog y orders para que Gin no escriba líneas `[GIN-debug]` en texto.
-  - Después del primer despliegue en dev (S3-10): verificar que lleguen los logs de los 6 servicios con la consulta de Logs Insights de arriba y guardar una captura como evidencia.
+  - Después del primer despliegue en dev (S3-10): verificar que lleguen los logs de los 6 servicios con la consulta de Logs Insights de arriba y guardar una captura como evidencia. Quedó anotado en el issue de S3-10 (#44).
 
 ## Uso de IA
 

@@ -45,7 +45,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0021](ADR-0021-secretos-fuera-del-repo-en-local.md) | Secretos fuera del repo, *fail fast* y sin puertos de datos en local | Aceptada |
 | [ADR-0022](ADR-0022-seguridad-del-pipeline.md) | Seguridad del pipeline: Gitleaks, Semgrep y actions fijadas a SHA | Aceptada |
 | [ADR-0023](ADR-0023-formato-comun-de-logs.md) | Logs en JSON con un esquema común en los 6 servicios | Aceptada |
-| [ADR-0024](ADR-0024-logs-en-cloudwatch.md) | Logs en CloudWatch Logs con un log group por servicio y ambiente | Aceptada, con un punto pendiente |
+| [ADR-0024](ADR-0024-logs-en-cloudwatch.md) | Logs en CloudWatch Logs con un log group por servicio y ambiente | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
