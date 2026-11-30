@@ -45,6 +45,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0021](ADR-0021-secretos-fuera-del-repo-en-local.md) | Secretos fuera del repo, *fail fast* y sin puertos de datos en local | Aceptada |
 | [ADR-0022](ADR-0022-seguridad-del-pipeline.md) | Seguridad del pipeline: Gitleaks, Semgrep y actions fijadas a SHA | Aceptada |
 | [ADR-0023](ADR-0023-formato-comun-de-logs.md) | Logs en JSON con un esquema común en los 6 servicios | Aceptada |
+| [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) | Trivy para dependencias e imágenes, con umbral HIGH/CRITICAL con parche | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
@@ -66,7 +67,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 - Servicio serverless y su propósito.
 - Permisos del admin sobre las tres bases (mínimo privilegio).
 - Promoción entre ambientes (GitHub Environments, aprobación manual en prod).
-- SCA y escaneo de imágenes con Trivy, y criterio de "sin parche disponible" (S2-08, S3-06).
 - Calidad con SonarCloud y sus umbrales (S2-06).
 - Imágenes base fijadas por digest y cómo se actualizan (ver [ADR-0020](ADR-0020-imagenes-multi-stage-minimas-no-root.md)).
 - Qué hacer con los secretos del historial de git (S2-16).
