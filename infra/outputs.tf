@@ -27,3 +27,13 @@ output "ecs_cluster_arn" {
   description = "ARN del cluster ECS del ambiente"
   value       = module.ecs_cluster.cluster_arn
 }
+
+output "rds_endpoint" {
+  description = "Host de Postgres del ambiente (null si enable_rds es false)"
+  value       = one(module.rds[*].endpoint)
+}
+
+output "rds_master_user_secret_arn" {
+  description = "ARN del secreto con las credenciales de Postgres (null si enable_rds es false)"
+  value       = one(module.rds[*].master_user_secret_arn)
+}

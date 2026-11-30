@@ -24,3 +24,15 @@ module "ecs_cluster" {
   enable_container_insights = var.enable_container_insights
   fargate_base              = var.fargate_base
 }
+
+module "rds" {
+  source = "./modules/rds"
+  count  = var.enable_rds ? 1 : 0
+
+  name                    = "tero-${var.env}"
+  private_subnet_ids      = module.network.private_subnet_ids
+  security_group_id       = module.network.rds_sg_id
+  backup_retention_period = var.db_backup_retention_period
+  skip_final_snapshot     = var.db_skip_final_snapshot
+  deletion_protection     = var.db_deletion_protection
+}
