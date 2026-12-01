@@ -1,0 +1,211 @@
+{
+  "info": {
+    "_postman_id": "4ae71f11-a65d-4a50-9485-d1c50469b755",
+    "name": "Tero",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "47459416",
+    "_collection_link": "https://go.postman.co/collection/47459416-4ae71f11-a65d-4a50-9485-d1c50469b755?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Ver catálogo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"El catálogo responde 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Hay al menos un producto\", () => {",
+              "  const productos = pm.response.json();",
+              "  pm.expect(productos).to.be.an(\"array\").that.is.not.empty;",
+              "",
+              "  // Guardamos el primero para agregarlo al carrito en el próximo request",
+              "  pm.collectionVariables.set(\"productId\", productos[0].id);",
+              "  pm.collectionVariables.set(\"productPrice\", productos[0].price);",
+              "  pm.collectionVariables.set(\"productName\", productos[0].name);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Un cliente nuevo en cada corrida, para no mezclar con carritos anteriores",
+              "pm.collectionVariables.set(\"customerId\", \"postman-\" + Date.now());"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/catalog/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "catalog",
+            "products"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Agregar al carrito",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"El carrito acepta el producto (201)\", () => {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Devuelve el producto que se agregó\", () => {",
+              "  const item = pm.response.json();",
+              "  pm.expect(item.itemId).to.eql(pm.collectionVariables.get(\"productId\"));",
+              "  pm.expect(item.quantity).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"itemId\": \"{{productId}}\",\r\n  \"quantity\": 1,\r\n  \"unitPrice\": {{productPrice}}\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/carts/{{customerId}}/items",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "carts",
+            "{{customerId}}",
+            "items"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Cargar datos del pedido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Checkout acepta el pedido (201)\", () => {",
+              "  pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"items\": [\r\n    {\r\n      \"id\": \"{{productId}}\",\r\n      \"name\": \"{{productName}}\",\r\n      \"quantity\": 1,\r\n      \"price\": {{productPrice}}\r\n    }\r\n  ],\r\n  \"shippingAddress\": {\r\n    \"firstName\": \"Prueba\",\r\n    \"lastName\": \"Postman\",\r\n    \"email\": \"prueba@example.com\",\r\n    \"address1\": \"Calle Falsa 123\",\r\n    \"city\": \"Montevideo\",\r\n    \"state\": \"Montevideo\",\r\n    \"zip\": \"11000\"\r\n  }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/checkout/{{customerId}}/update",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "checkout",
+            "{{customerId}}",
+            "update"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Confirmar pedido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Se crea la orden (201)\", () => {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"La orden tiene id y el producto del carrito\", () => {",
+              "  const orden = pm.response.json();",
+              "  pm.expect(orden.orderId).to.be.a(\"string\").that.is.not.empty;",
+              "  pm.expect(orden.items).to.have.lengthOf(1);",
+              "  pm.expect(orden.items[0].id).to.eql(pm.collectionVariables.get(\"productId\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/checkout/{{customerId}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "checkout",
+            "{{customerId}}",
+            "submit"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "productPrice",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "productName",
+      "value": ""
+    }
+  ]
+}
