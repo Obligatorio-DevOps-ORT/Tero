@@ -43,6 +43,7 @@ commits = ["56fd8cbb2705aaf5ffec832b8a5c692e68ef28e8"]
 - Se quita el paso que armaba el rango de commits del PR. El job "Detección de secretos (Gitleaks)" ahora corre `gitleaks git` sobre **todo el historial**, en cada PR y en cada push a `main`.
 - Así, el pipeline verifica en cada corrida que el repositorio tiene **cero secretos**, no solo que el PR no agrega uno.
 - Gitleaks toma solo el `.gitleaks.toml` de la raíz, así que no hace falta `--config`.
+- Usa `--log-opts="HEAD"`: por defecto Gitleaks escanea **todas las ramas**, y el checkout con `fetch-depth: 0` las baja. Sin esta opción, un secreto en la rama de otro PR haría fallar a todos los PRs. Con `HEAD` revisa solo el historial del commit que se prueba, incluidos los commits del propio PR.
 
 ### 3. Verificación
 

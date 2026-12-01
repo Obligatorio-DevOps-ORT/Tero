@@ -19,11 +19,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Escanea todo el historial: el commit inicial del código base está
-      # exceptuado en .gitleaks.toml (ver ADR-0029)
+      # Escanea todo el historial del commit que se prueba (HEAD), no las otras
+      # ramas del repo. El commit inicial del código base está exceptuado en
+      # .gitleaks.toml (ver ADR-0029)
       - name: Escanear con Gitleaks
         run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --verbose --redact
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo \
+            --log-opts="HEAD" --verbose --redact
 
   semgrep:
     name: Análisis estático (Semgrep)
