@@ -4,7 +4,7 @@ variable "name" {
 }
 
 variable "private_subnet_ids" {
-  description = "Subreds privadas donde vive RDS"
+  description = "Subredes privadas donde vive RDS"
   type        = list(string)
 }
 
@@ -14,7 +14,7 @@ variable "security_group_id" {
 }
 
 variable "instance_class" {
-  description = "Size de la instancia"
+  description = "Tamaño de la instancia"
   type        = string
   default     = "db.t4g.micro"
 }
@@ -32,7 +32,7 @@ variable "backup_retention_period" {
 }
 
 variable "skip_final_snapshot" {
-  description = "No scar snapshot al destruir - true en dev y test"
+  description = "No sacar snapshot al destruir - true en dev y test"
   type        = bool
   default     = true
 }

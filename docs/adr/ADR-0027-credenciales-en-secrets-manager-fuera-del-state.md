@@ -1,11 +1,9 @@
 # ADR-0027: Credenciales en Secrets Manager, sin valores en el state de Terraform
 
-- **Estado:** Aceptada, con un punto pendiente
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-30
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S3-03 (#37, la parte de crear los secretos), PR por abrir. La inyección en las task definitions va en S3-04
-
-> **Pendiente de decisión:** RDS activa la rotación automática del secreto que maneja, y una task en ejecución conserva el valor con el que arrancó. Hay que verificar el período de rotación (`aws secretsmanager describe-secret --query RotationRules`) y decidir en S3-04 si se alarga o si se reinician los servicios después de cada rotación. Lo decide @Mariocgf antes de desplegar catalog.
+- **Tarea / PRs:** S3-03 (#37, la parte de crear los secretos), PR #126. La inyección en las task definitions va en S3-04
 
 ## Contexto
 
@@ -30,6 +28,12 @@
    - `0` en dev y test, para poder destruir y recrear sin el error de nombre "programado para borrarse";
    - `7` en prod, para poder recuperar un secreto borrado por error.
 5. **El secreto de admin no tiene toggle**: cuesta USD 0,40 por mes y así su ARN se mantiene estable.
+6. **Rotación del secreto de RDS: se mantiene la de AWS, cada 7 días, y después de cada rotación se reinician los servicios.**
+   - Verificado en dev el 2026-12-01 con `aws secretsmanager describe-secret --query "{rota:RotationEnabled,reglas:RotationRules}"`: `RotationEnabled: true` y `AutomaticallyAfterDays: 7`.
+   - ECS lee los secretos solo al arrancar la task. Después de una rotación, las conexiones **nuevas** que abran las tasks en ejecución usan la contraseña vieja y fallan. La documentación de AWS no aclara qué pasa con las conexiones ya abiertas.
+   - **Procedimiento:** después de cada rotación, `aws ecs update-service --cluster tero-<env> --service <svc> --force-new-deployment` en catalog, cart, orders y admin. Cuando esté la etapa de despliegue (S3-09), cada merge a `main` también va a reiniciar las tasks.
+   - El corte entre la rotación y el redeploy lo va a detectar la alarma de errores 5xx del ALB (S4-07, todavía no está hecha). Esto sirve como ensayo para S4-17 (rotar una credencial) y S5-07 (diagnosticar una alarma).
+   - El contador se reinicia cada vez que se crea la instancia: en dev, cada vez que se pone `enable_rds = true`.
 
 ## Alternativas consideradas
 
@@ -41,6 +45,14 @@
 | Tres secretos separados para admin | Un valor por secreto | Triplica el costo (USD 0,40 por secreto por mes) sin beneficio; ECS ya lee claves de un JSON |
 | Variables de entorno en texto plano | Simple | Los valores quedan en la task definition y en el state; no cumple S3-03 |
 
+### Qué hacer con la rotación del secreto de RDS
+
+| Opción | A favor | En contra |
+| --- | --- | --- |
+| **Mantener los 7 días y reiniciar los servicios (elegida)** | Rotación frecuente, sin configuración extra; con S3-09, cada merge a `main` va a reiniciar las tasks | Entre la rotación y el redeploy, las conexiones nuevas fallan |
+| Alargar el período con `rotate-secret --rotation-rules` | Menos cortes | Queda fuera de Terraform y vuelve a 7 días cada vez que se recrea la instancia; rotar menos es peor seguridad |
+| Redeploy automático (EventBridge ante la rotación + Lambda) | Sin intervención manual | Otra pieza para construir y mantener; no se justifica antes de la entrega |
+
 ## Consecuencias
 
 - **Lo bueno:** el state se puede leer sin exponer credenciales. Rotar una credencial es cargar el valor nuevo y reiniciar el servicio (`update-service --force-new-deployment`), sin tocar Terraform. Esto lo usa S4-17.
@@ -50,7 +62,6 @@
 - **Excepción de Semgrep:** la regla `aws-secretsmanager-secret-unencrypted` pide una clave KMS propia (`kms_key_id`). Se suprime con `nosemgrep` en `infra/modules/secrets/main.tf`, con referencia a este ADR. El motivo: Secrets Manager **siempre** cifra con la clave administrada por AWS (`aws/secretsmanager`), así que el secreto no está sin cifrar. Una clave propia cuesta USD 1 por mes por ambiente, obliga a sumar permisos de `kms:Decrypt` al execution role, y la letra no la pide. El secreto que maneja RDS usa la misma clave administrada. Es un insumo para el registro de hallazgos de S4-16.
 - **Qué haría cambiar esta decisión:** si hay que automatizar la carga de valores desde el pipeline. En ese caso, se cargarían desde GitHub Secrets con un paso de CLI, nunca desde Terraform.
 - **Pendientes:**
-  - la rotación (recuadro de arriba);
   - cargar el valor de `tero-test/admin` y `tero-prod/admin` cuando se levanten esos ambientes (S4-01).
 
 ## Uso de IA

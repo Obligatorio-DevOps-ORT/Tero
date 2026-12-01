@@ -8,3 +8,6 @@ fargate_base                    = 1
 enable_rds                      = true
 secrets_recovery_window_in_days = 7
 log_retention_days              = 30
+db_deletion_protection          = true
+db_skip_final_snapshot          = false
+db_backup_retention_period      = 7

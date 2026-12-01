@@ -30,7 +30,6 @@ module "ecs_cluster" {
   fargate_base              = var.fargate_base
 }
 
-
 module "rds" {
   source = "./modules/rds"
   count  = var.enable_rds ? 1 : 0
@@ -58,4 +57,3 @@ module "logs" {
   services       = toset(local.services)
   retention_days = var.log_retention_days
 }
-

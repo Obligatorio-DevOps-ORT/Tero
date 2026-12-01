@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-11-30
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S3-01 (#35), PR por abrir. Lo usan S3-04 (catalog) y S3-11 (cart, orders, admin)
+- **Tarea / PRs:** S3-01 (#35), PR #126. Lo usan S3-04 (catalog) y S3-11 (cart, orders, admin)
 
 ## Contexto
 
@@ -23,13 +23,12 @@
    - `db_name = "orders"` y `username = "retail_user"`;
    - `catalogdb` y `cartdb` se crean una sola vez con `init-db.sql`, desde una task de ECS que corre y termina (se hace en S3-04, cuando ya hay NAT y task definition).
 3. **Toggle `enable_rds`**, con `count` en el módulo y por defecto `false`, igual que el NAT ([ADR-0010](ADR-0010-salida-internet-subredes-privadas.md)):
-   - `prod.tfvars` lo ponen en `true`;
+   - `prod.tfvars` lo pone en `true`;
    - en dev se prende cuando los servicios lo necesitan;
    - los outputs usan `one(module.rds[*]...)` y quedan en `null` cuando está apagado.
 4. **Protección por ambiente**, con variables del root:
-   - dev y test: `skip_final_snapshot = true` y `deletion_protection = false`;
-   - prod: `deletion_protection = true` y snapshot final;
-   - `backup_retention_period = 1`.
+   - dev y test: `skip_final_snapshot = true`, `deletion_protection = false` y `backup_retention_period = 1`;
+   - prod: `deletion_protection = true`, snapshot final (`tero-prod-postgres-final`) y `backup_retention_period = 7`, para poder volver a cualquier punto de la última semana. Los backups no se cobran mientras no superen el tamaño del disco (20 GB).
 5. **Logs de Postgres en CloudWatch Logs** (`enabled_cloudwatch_logs_exports = ["postgresql"]`):
    - el log group `/aws/rds/instance/tero-<env>-postgres/postgresql` lo crea Terraform dentro del módulo `rds`, con la misma retención que los servicios (`log_retention_days`, [ADR-0024](ADR-0024-logs-en-cloudwatch.md));
    - si lo creara RDS, quedaría sin retención y los logs se guardarían para siempre. Por eso la instancia lleva `depends_on` al log group;
@@ -58,6 +57,8 @@
 - **Pendientes:**
   - Antes de desplegar catalog en dev (S3-04), poner `enable_rds = true` en `dev.tfvars`. Un `apply` sin ese valor, o el `apply` desde el pipeline (S3-19), destruye la base.
   - Correr `init-db.sql` una vez por ambiente.
+  - Test queda sin RDS hasta que se levante el ambiente: en S4-01, poner `enable_rds = true` en `test.tfvars`.
+  - En el primer `apply` de prod (S4-01), confirmar que la cuenta acepte 7 días de retención de backups. Si el plan gratuito lo limita, el error aparece recién en el `apply`. En ese caso, bajar el valor y actualizar este ADR.
 
 ## Uso de IA
 
