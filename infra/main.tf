@@ -1,3 +1,8 @@
+locals {
+  # Mantener igual que local.services en infra/global/main.tf (repos ECR): si se agrega o se saca un servicio, cambiar las dos listas
+  services = ["catalog", "cart", "orders", "checkout", "ui", "admin"]
+}
+
 resource "terraform_data" "env_guard" {
   lifecycle {
     precondition {
@@ -25,6 +30,7 @@ module "ecs_cluster" {
   fargate_base              = var.fargate_base
 }
 
+
 module "rds" {
   source = "./modules/rds"
   count  = var.enable_rds ? 1 : 0
@@ -43,3 +49,12 @@ module "secrets" {
   name                    = "tero-${var.env}"
   recovery_window_in_days = var.secrets_recovery_window_in_days
 }
+
+module "logs" {
+  source = "./modules/logs"
+
+  name           = "tero-${var.env}"
+  services       = toset(local.services)
+  retention_days = var.log_retention_days
+}
+
