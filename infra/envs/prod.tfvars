@@ -6,3 +6,4 @@ enable_nat_gateway        = false
 enable_container_insights = true
 fargate_base              = 1
 log_retention_days        = 30
+alb_deletion_protection   = true

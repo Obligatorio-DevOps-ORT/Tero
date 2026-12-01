@@ -37,3 +37,13 @@ module "logs" {
   services       = toset(local.services)
   retention_days = var.log_retention_days
 }
+
+module "alb" {
+  source = "./modules/alb"
+
+  name                = "tero-${var.env}"
+  vpc_id              = module.network.vpc_id
+  public_subnet_ids   = module.network.public_subnet_ids
+  security_group_id   = module.network.alb_sg_id
+  deletion_protection = var.alb_deletion_protection
+}

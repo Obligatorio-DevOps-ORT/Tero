@@ -32,3 +32,13 @@ output "log_group_names" {
   description = "Log group de CloudWatch de cada servicio (servicio => nombre), para el awslogs-group de las task definitions"
   value       = module.logs.log_group_names
 }
+
+output "alb_dns_name" {
+  description = "DNS publico del ALB: la tienda en http://<dns> y admin en http://<dns>/admin"
+  value       = module.alb.dns_name
+}
+
+output "alb_target_group_arns" {
+  description = "ARN de cada target group (ui, admin), para el bloque load_balancer de los servicios ECS"
+  value       = module.alb.target_group_arns
+}

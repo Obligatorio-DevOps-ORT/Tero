@@ -46,3 +46,9 @@ variable "log_retention_days" {
   description = "Dias que se guardan los logs de los servicios en CloudWatch Logs"
   type        = number
 }
+
+variable "alb_deletion_protection" {
+  description = "Impedir que se borre el ALB. Activarlo solo en prod"
+  type        = bool
+  default     = false
+}
