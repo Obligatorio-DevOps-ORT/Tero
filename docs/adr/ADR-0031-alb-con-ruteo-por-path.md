@@ -53,9 +53,9 @@
   - deploys más rápidos por el drenaje corto y el health check más ágil;
   - los servicios del PR de S3-11 solo necesitan el ARN de su target group.
 - **Lo que aceptamos:**
-  - **solo HTTP**, que ya acepta [ADR-0011](ADR-0011-security-groups.md) hasta tener dominio. La consecuencia es que el usuario y la contraseña del login de admin viajan sin cifrar;
+  - **solo HTTP**, que ya acepta [ADR-0011](ADR-0011-security-groups.md) hasta tener dominio. La consecuencia es que el usuario y la contraseña del login de admin viajan sin cifrar. Semgrep lo marca con `insecure-load-balancer-tls-version`, y se suprime con `nosemgrep` en el listener de `infra/modules/alb/main.tf`;
   - **admin queda expuesto a internet** en `/admin`. Restringirlo (por IP o con un componente delante) sigue pendiente, como dice [ADR-0011](ADR-0011-security-groups.md);
-  - **sin access logs del ALB**: el laboratorio de Checkov (*T09 › 05-IaCSecurity*) lo marca como `CKV_AWS_91`. Hace falta un bucket S3 con una policy para el servicio de ELB; queda fuera de este PR;
+  - **sin access logs del ALB**: el laboratorio de Checkov (*T09 › 05-IaCSecurity*) lo marca como `CKV_AWS_91` y Semgrep como `aws-elb-access-logs-not-enabled`. Hace falta un bucket S3 con una policy para el servicio de ELB, y queda fuera de este PR para no agrandarlo en la semana de la entrega. Se suprime con `nosemgrep` en el `aws_lb` de `infra/modules/alb/main.tf`. Los dos casos son insumo para el registro de hallazgos de S4-16;
   - el acoplamiento entre la regla y las rutas de admin: si admin agrega una ruta absoluta nueva fuera de `/admin` o `/auth`, hay que sumarla a `admin_paths`.
 - **Qué haría cambiar esta decisión:**
   - conseguir un dominio: listener 443 con certificado de ACM, redirección del 80 al 443 y, si conviene, ruteo por host para admin;
@@ -63,6 +63,7 @@
 - **Pendientes:**
   - aplicar en dev cuando se mergee el PR #126. Desde esta rama, el `plan` destruye el secreto `tero-dev/admin`, que está en el state de dev pero todavía no en `main`;
   - en S3-11, ui y admin usan `alb_target_group_arns["ui"]` y `["admin"]` en su bloque `load_balancer`;
+  - si queda tiempo después de S3-11, activar los access logs del ALB en un bucket S3 y sacar el `nosemgrep` del `aws_lb`;
   - cuando haya servicios corriendo en dev, poner `enable_nat_gateway = true` en `dev.tfvars`. Si no, un `apply` sin el flag destruye el NAT y las tasks nuevas no pueden bajar la imagen ni leer los secretos.
 
 ## Uso de IA
