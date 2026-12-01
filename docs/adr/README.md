@@ -35,6 +35,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0016](ADR-0016-computo-fargate.md) | Cómputo del cluster ECS con Fargate | Aceptada |
 | [ADR-0017](ADR-0017-capacity-providers.md) | Fargate Spot en dev y test; en prod, 1 task on-demand fija | Aceptada |
 | [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod | Aceptada |
+| [ADR-0031](ADR-0031-alb-con-ruteo-por-path.md) | Un ALB por ambiente, con admin ruteado por path en el mismo listener | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
