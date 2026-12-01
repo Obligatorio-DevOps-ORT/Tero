@@ -42,3 +42,8 @@ output "alb_target_group_arns" {
   description = "ARN de cada target group (ui, admin), para el bloque load_balancer de los servicios ECS"
   value       = module.alb.target_group_arns
 }
+
+output "alb_url" {
+  description = "URL publica del ambiente: la tienda en esta URL y admin en <url>/admin"
+  value       = "http://${module.alb.dns_name}"
+}

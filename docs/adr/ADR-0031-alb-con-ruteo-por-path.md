@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S3-05 (#39), PR #?. Lo usan S3-11 (servicios ui y admin) y S3-09 (deploy)
+- **Tarea / PRs:** S3-05 (#39) y S4-14 (#66), PR #?. Lo usan S3-11 (servicios ui y admin) y S3-09 (deploy)
 
 ## Contexto
 
@@ -33,7 +33,7 @@
 4. **El panel queda en `http://<dns-del-alb>/admin`** y la tienda en `http://<dns-del-alb>/`. No hace falta cambiar código en ui ni en admin.
 5. **`drop_invalid_header_fields = true`**: el ALB descarta requests con headers mal formados (una defensa contra *request smuggling*). No tiene costo.
 6. **`deletion_protection`** se controla con `alb_deletion_protection`: `false` por defecto y `true` en `prod.tfvars`, igual que la base de datos en [ADR-0026](ADR-0026-postgres-en-rds.md).
-7. **Outputs** `alb_dns_name` y `alb_target_group_arns` (un mapa `ui`/`admin`), para el bloque `load_balancer` de los servicios de ECS.
+7. **Outputs** `alb_dns_name` y `alb_target_group_arns` (un mapa `ui`/`admin`), para el bloque `load_balancer` de los servicios de ECS. Además, **`alb_url`** (`http://<dns>`) con la URL lista para abrir, que es lo que pide S4-14 (#66) con "URL del ALB". Es el mismo patrón que el output `url` del laboratorio *T05 › 04-Escalar*.
 8. **El NAT sigue apagado en `dev.tfvars`**, como dice [ADR-0010](ADR-0010-salida-internet-subredes-privadas.md). Se prende con `-var enable_nat_gateway=true` cuando se prueba en dev.
 
 ## Alternativas consideradas
