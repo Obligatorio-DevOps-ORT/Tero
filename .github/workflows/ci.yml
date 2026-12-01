@@ -80,6 +80,12 @@ jobs:
       - name: Construir la imagen de ${{ matrix.servicio }}
         run: docker build -t tero-${{ matrix.servicio }}:${{ github.sha }} ./src/${{ matrix.servicio }}
 
+      - name: Escanear la imagen con Trivy
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 \
+            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            tero-${{ matrix.servicio }}:${{ github.sha }}
+
       - name: Configurar credenciales de AWS
         if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0

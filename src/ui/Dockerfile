@@ -21,6 +21,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # ---------- Etapa 3: runtime ----------
 FROM node:22-alpine
+# Aplica los parches de seguridad de Alpine que la imagen base todavía no trae
+# (Trivy image, S3-06): igual que el apt-get upgrade de cart.
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production PORT=8080
 WORKDIR /app
 COPY --from=deps  --chown=node:node /app/node_modules ./node_modules
@@ -29,6 +32,10 @@ COPY --chown=node:node package.json ./
 # La app sirve el index.html desde ../public relativo a dist/
 COPY --chown=node:node public ./public
 # Usuario no-root que ya trae la imagen oficial de Node
+# La imagen final solo corre "node dist/...": npm, npx y corepack no se usan
+# y traen sus propias dependencias con vulnerabilidades (Trivy image, S3-06).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 USER node
 EXPOSE 8080
 # node directo (no "npm start") para que reciba las señales de parada
