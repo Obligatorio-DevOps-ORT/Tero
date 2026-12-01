@@ -90,7 +90,7 @@ En este orden de preferencia:
 
 - **Un PR puede fallar por algo que no tocó:** si se publica un CVE nuevo con parche, el pipeline falla en el próximo PR aunque ese PR no tenga nada que ver. Se arregla actualizando antes de seguir: es el costo de tener el umbral en serio.
 - **`--ignore-unfixed` deja pasar las vulnerabilidades sin parche.** Igual quedan a la vista en el escaneo de ECR, que no filtra.
-- **El `apt-get upgrade` de cart hace que el build no sea 100% reproducible:** dos builds en días distintos pueden traer parches distintos de Debian. Se acepta porque son solo parches de seguridad de la misma versión.
+- **El `apt-get upgrade` de cart hace que el build no sea 100% reproducible:** dos builds en días distintos pueden traer parches distintos de Debian. Se acepta porque son solo parches de seguridad de la misma versión. Desde el 01/12 lo mismo aplica a las imágenes de Node: apk upgrade en la imagen final, por CVE-2026-124709 en el OpenSSL de Alpine.
 - **Cada corrida baja la base de Trivy** (~1 minuto, 7 veces por PR: el job de dependencias y los 6 builds). Si el registro de la base no responde, el paso falla y se resuelve con un re-run.
 - **`requirements.txt` de cart no fija las dependencias indirectas:** Trivy en modo `fs` no las ve. Las cubre el escaneo de la imagen.
 
@@ -102,6 +102,7 @@ En este orden de preferencia:
 - Guardar los reportes de Trivy como artifact, igual que el de Semgrep.
 - Fijar todas las dependencias de cart, incluidas las indirectas (por ejemplo, con `pip-compile`).
 - Sacar `src/checkout/.yarn/install-state.gz` del repo y sumarlo al `.gitignore`: es un archivo local de Yarn que cambia en cada instalación.
+- Sacar la excepción al age gate de checkout (npmPreapprovedPackages: ["cross-spawn@7.1.0"] en .yarnrc.yml) a partir del 06/12/2026. Se agregó el 01/12 porque la versión que corrige CVE-2026-137199 (CRITICAL) tenía 2 días.
 
 ## Uso de IA
 
