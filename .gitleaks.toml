@@ -12,3 +12,11 @@ regex = '''(?i)(?:password|passwd|secret)[a-z_]*[ \t]*[:=][ \t]*["']?([^\s"'$<{]
 secretGroup = 1
 path = '''(?i)(\.ya?ml|\.env(\.[a-z]+)?|\.tfvars|\.properties|\.ini|\.conf)$'''
 keywords = ["password", "passwd", "secret"]
+
+
+# Excepción: el commit inicial trae las contraseñas por defecto del código base
+# (Postgres y admin en docker-compose.yml). Esos valores no se usan en ningún
+# ambiente y el código actual los lee de variables. Ver ADR-0029 (S2-16).
+[[allowlists]]
+description = "Commit inicial del código base, con contraseñas por defecto que ya no se usan (ADR-0029)"
+commits = ["56fd8cbb2705aaf5ffec832b8a5c692e68ef28e8"]
