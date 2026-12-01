@@ -41,6 +41,7 @@ module "rds" {
   backup_retention_period = var.db_backup_retention_period
   skip_final_snapshot     = var.db_skip_final_snapshot
   deletion_protection     = var.db_deletion_protection
+  log_retention_days      = var.log_retention_days
 }
 
 module "secrets" {

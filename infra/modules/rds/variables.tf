@@ -42,3 +42,8 @@ variable "deletion_protection" {
   type        = bool
   default     = false
 }
+
+variable "log_retention_days" {
+  description = "Dias que se guardan los logs de Postgres en CloudWatch Logs"
+  type        = number
+}

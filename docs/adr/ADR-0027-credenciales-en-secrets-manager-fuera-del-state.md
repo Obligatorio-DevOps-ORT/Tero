@@ -47,6 +47,7 @@
 - **Lo que aceptamos:**
   - el valor de admin vive solo en AWS: si se destruye el secreto en dev o test, se pierde y hay que volver a cargarlo;
   - un servicio no se entera de una rotación hasta que se reinicia.
+- **Excepción de Semgrep:** la regla `aws-secretsmanager-secret-unencrypted` pide una clave KMS propia (`kms_key_id`). Se suprime con `nosemgrep` en `infra/modules/secrets/main.tf`, con referencia a este ADR. El motivo: Secrets Manager **siempre** cifra con la clave administrada por AWS (`aws/secretsmanager`), así que el secreto no está sin cifrar. Una clave propia cuesta USD 1 por mes por ambiente, obliga a sumar permisos de `kms:Decrypt` al execution role, y la letra no la pide. El secreto que maneja RDS usa la misma clave administrada. Es un insumo para el registro de hallazgos de S4-16.
 - **Qué haría cambiar esta decisión:** si hay que automatizar la carga de valores desde el pipeline. En ese caso, se cargarían desde GitHub Secrets con un paso de CLI, nunca desde Terraform.
 - **Pendientes:**
   - la rotación (recuadro de arriba);

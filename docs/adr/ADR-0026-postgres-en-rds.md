@@ -30,6 +30,12 @@
    - dev y test: `skip_final_snapshot = true` y `deletion_protection = false`;
    - prod: `deletion_protection = true` y snapshot final;
    - `backup_retention_period = 1`.
+5. **Logs de Postgres en CloudWatch Logs** (`enabled_cloudwatch_logs_exports = ["postgresql"]`):
+   - el log group `/aws/rds/instance/tero-<env>-postgres/postgresql` lo crea Terraform dentro del módulo `rds`, con la misma retención que los servicios (`log_retention_days`, [ADR-0024](ADR-0024-logs-en-cloudwatch.md));
+   - si lo creara RDS, quedaría sin retención y los logs se guardarían para siempre. Por eso la instancia lleva `depends_on` al log group;
+   - va en el módulo `rds` y no en `modules/logs` porque vive y muere con la instancia: con `enable_rds = false` se borra también;
+   - surgió del hallazgo de Semgrep `aws-db-instance-no-logging`. Se corrigió en lugar de suprimirlo: los errores de la base quedan en la misma plataforma que los de los servicios y el volumen es bajo;
+   - el log group usa la clave administrada por AWS, con la misma excepción `nosemgrep` que el ADR-0024.
 
 ## Alternativas consideradas
 

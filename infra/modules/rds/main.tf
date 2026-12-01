@@ -3,6 +3,15 @@ resource "aws_db_subnet_group" "this" {
   subnet_ids = var.private_subnet_ids
 }
 
+# Cifrado con la clave administrada por AWS, sin KMS propia: excepcion justificada en ADR-0024
+# nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
+resource "aws_cloudwatch_log_group" "postgresql" {
+  # RDS escribe siempre en este nombre: si no existe, lo crea sin retencion
+  name              = "/aws/rds/instance/${var.name}-postgres/postgresql"
+  retention_in_days = var.log_retention_days
+  log_group_class   = "STANDARD"
+}
+
 resource "aws_db_instance" "this" {
   identifier     = "${var.name}-postgres"
   engine         = "postgres"
@@ -27,4 +36,7 @@ resource "aws_db_instance" "this" {
   skip_final_snapshot     = var.skip_final_snapshot
   deletion_protection     = var.deletion_protection
   apply_immediately       = true
+
+  enabled_cloudwatch_logs_exports = ["postgresql"]
+  depends_on                      = [aws_cloudwatch_log_group.postgresql]
 }
