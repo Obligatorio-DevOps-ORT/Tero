@@ -32,3 +32,13 @@ output "log_group_names" {
   description = "Log group de CloudWatch de cada servicio (servicio => nombre), para el awslogs-group de las task definitions"
   value       = module.logs.log_group_names
 }
+
+output "redis_endpoint" {
+  description = "Host de Redis para checkout (null si enable_redis = false)"
+  value       = one(module.redis[*].endpoint)
+}
+
+output "redis_url" {
+  description = "URL rediss:// para RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL de checkout (null si enable_redis = false)"
+  value       = one(module.redis[*].url)
+}
