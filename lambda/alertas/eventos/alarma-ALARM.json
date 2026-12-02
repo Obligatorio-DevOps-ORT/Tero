@@ -1,0 +1,12 @@
+{
+  "Records": [
+    {
+      "EventSource": "aws:sns",
+      "Sns": {
+        "Type": "Notification",
+        "Subject": "ALARM: \"tero-dev-catalog-sin-tareas\" in US East (Ohio)",
+        "Message": "{\"AlarmName\":\"tero-dev-catalog-sin-tareas\",\"AlarmDescription\":\"catalog no tiene ninguna tarea corriendo\",\"AWSAccountId\":\"123456789012\",\"NewStateValue\":\"ALARM\",\"NewStateReason\":\"Threshold Crossed: 1 datapoint [0.0 (01/12/26 22:00:00)] was less than the threshold (1.0).\",\"StateChangeTime\":\"2026-12-01T22:01:00.000+0000\",\"Region\":\"US East (Ohio)\",\"AlarmArn\":\"arn:aws:cloudwatch:us-east-2:123456789012:alarm:tero-dev-catalog-sin-tareas\",\"OldStateValue\":\"OK\",\"Trigger\":{\"MetricName\":\"RunningTaskCount\",\"Namespace\":\"ECS/ContainerInsights\",\"Statistic\":\"MINIMUM\",\"Dimensions\":[{\"name\":\"ClusterName\",\"value\":\"tero-dev\"},{\"name\":\"ServiceName\",\"value\":\"catalog\"}],\"Period\":60,\"EvaluationPeriods\":1,\"ComparisonOperator\":\"LessThanThreshold\",\"Threshold\":1.0}}"
+      }
+    }
+  ]
+}
