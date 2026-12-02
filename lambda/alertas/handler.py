@@ -161,7 +161,7 @@ def enviar_a_discord(payload):
         headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
         method="POST",
     )
-    # La URL ya paso por validar_url (solo https y hosts de Discord): ver ADR del serverless
+    # La URL ya paso por validar_url (solo https y hosts de Discord): ver ADR-0028
     # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     with urllib.request.urlopen(pedido, timeout=5) as respuesta:
         return respuesta.status

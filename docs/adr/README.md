@@ -36,7 +36,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0017](ADR-0017-capacity-providers.md) | Fargate Spot en dev y test; en prod, 1 task on-demand fija | Aceptada |
 | [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod | Aceptada |
 | [ADR-0026](ADR-0026-postgres-en-rds.md) | Postgres en RDS, una instancia para las tres bases, apagada por defecto | Aceptada |
-| [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
+| [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada, con un punto pendiente |
 
 ### CI/CD, contenedores y seguridad
 
