@@ -35,6 +35,8 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0016](ADR-0016-computo-fargate.md) | Cómputo del cluster ECS con Fargate | Aceptada |
 | [ADR-0017](ADR-0017-capacity-providers.md) | Fargate Spot en dev y test; en prod, 1 task on-demand fija | Aceptada |
 | [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod | Aceptada |
+| [ADR-0026](ADR-0026-postgres-en-rds.md) | Postgres en RDS, una instancia para las tres bases, apagada por defecto | Aceptada |
+| [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
@@ -53,9 +55,8 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 
 **Bloquean el hito S3-10 (catalog desplegado en Dev):**
 
-- Base de datos y Redis: RDS + ElastiCache o tareas de ECS. Los security groups (ADR-0011) ya asumen RDS y ElastiCache.
+- Redis: ElastiCache o tarea de ECS. El security group (ADR-0011) ya asume ElastiCache. La base de datos quedó resuelta en el [ADR-0026](ADR-0026-postgres-en-rds.md).
 - Descubrimiento de servicios en ECS: Service Connect o Cloud Map. El nombre de `cart` en la red tiene que ser `carts` (ADR-0012).
-- Secretos en AWS: Secrets Manager o SSM Parameter Store. Varios ADRs de Infra ya dan por hecho Secrets Manager.
 
 **Puntos pendientes dentro de ADRs ya aceptados:**
 
