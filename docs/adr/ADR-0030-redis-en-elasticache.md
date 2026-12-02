@@ -3,13 +3,13 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S3-02 (#36), PR #?. Aporta a S4-14 (#66), que cierra el PR del ALB (S3-05) con la URL del ALB. Lo usa S3-11 (checkout)
+- **Tarea / PRs:** S3-02 (#36), PR #135. Aporta a S4-14 (#66), que cierra el PR del ALB (S3-05) con la URL del ALB. Lo usa S3-11 (checkout)
 
 ## Contexto
 
 - Solo checkout usa Redis. En local es un contenedor `redis:7-alpine` y checkout se conecta con `RETAIL_CHECKOUT_PERSISTENCE_PROVIDER=redis` y `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL=redis://redis:6379` (`docker-compose.yml`).
 - Lo que guarda checkout es el checkout en curso: `RedisCheckoutRepository` solo hace `set`, `get` y `del`, sin vencimiento. Si se pierde, el usuario vuelve a armar el checkout; el carrito vive en otro servicio.
-- La letra marca como problema que "la base de datos y Redis están publicados en puertos de la máquina anfitriona". Los security groups ([ADR-0011](ADR-0011-security-groups.md)) ya asumen ElastiCache: el puerto 6379 solo se abre desde el SG de ECS.
+- La letra marca como problema que "la base de datos y Redis están publicados en puertos de la máquina anfitriona". Los security groups ([ADR-0011](ADR-0011-security-groups.md)) ya tienen uno para Redis: el puerto 6379 solo se abre desde el SG de ECS.
 - El modelo de responsabilidad compartida del teórico (T04.1) deja del lado del cliente el "cifrado de los datos / servicios (SSL/HTTPS)".
 - checkout ya soporta TLS sin cambios de código: usa `ioredis`, y `checkout.module.ts` detecta el esquema `rediss://` y lo informa en el log de arranque ("Using redis persistence with TLS").
 - Los laboratorios del curso no tienen un laboratorio de ElastiCache. Se toma el mismo criterio que para RDS ([ADR-0026](ADR-0026-postgres-en-rds.md)): servicio gestionado, en subredes privadas, con un toggle para no pagar mientras no se usa.
@@ -25,7 +25,7 @@
    - `at_rest_encryption_enabled = true`. Con `engine = "redis"` el valor por defecto es `false`, por eso va explícito;
    - `transit_encryption_enabled = true` con `transit_encryption_mode = "required"`: el servidor rechaza las conexiones sin TLS;
    - desde la versión 7.0.5, el cifrado en tránsito se puede cambiar sin recrear el recurso.
-3. **Sin `auth_token`**. El control de acceso es el SG, que solo deja entrar a las tasks de ECS.
+3. **Sin `auth_token`**. El control de acceso es el SG, que solo deja entrar a lo que tenga el SG de ECS (las tasks).
 4. **Toggle `enable_redis`**, con `count` en el módulo y por defecto `false`, igual que RDS:
    - `prod.tfvars` lo pone en `true`;
    - en dev se prende cuando checkout lo necesita;
@@ -52,7 +52,7 @@
   - checkout recibe la URL lista desde un output.
 - **Lo que aceptamos:**
   - un solo punto de falla, sin réplica;
-  - cualquier task de ECS puede conectarse a Redis, porque no hay AUTH;
+  - cualquier recurso con el SG de ECS puede conectarse a Redis, porque no hay AUTH (en las pruebas, un CloudShell con ese SG llegó a Redis);
   - con `enable_redis = false` se pierden los checkouts en curso de dev.
 - **Qué haría cambiar esta decisión:**
   - necesidad de alta disponibilidad: subir `num_cache_clusters` a 2 y activar failover y Multi-AZ;
