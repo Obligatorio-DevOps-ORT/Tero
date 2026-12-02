@@ -21,6 +21,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # ---------- Etapa 3: runtime ----------
 FROM node:22-alpine
+# Aplica los parches de seguridad de Alpine que la imagen base todavía no trae
+# (Trivy image, S3-06): igual que el apt-get upgrade de cart.
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production PORT=8080
 WORKDIR /app
 COPY --from=deps  --chown=node:node /app/node_modules ./node_modules

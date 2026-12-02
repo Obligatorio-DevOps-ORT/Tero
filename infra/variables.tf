@@ -42,6 +42,36 @@ variable "fargate_base" {
   default     = 0
 }
 
+variable "db_backup_retention_period" {
+  description = "Dias de backups automaticos de RDS"
+  type        = number
+  default     = 1
+}
+
+variable "db_skip_final_snapshot" {
+  description = "No sacar snapshot final de RDS al destruir"
+  type        = bool
+  default     = true
+}
+
+variable "db_deletion_protection" {
+  description = "Proteger RDS contra borrado"
+  type        = bool
+  default     = false
+}
+
+variable "enable_rds" {
+  description = "Crear la instancia RDS del ambiente (cobra por hora)"
+  type        = bool
+  default     = false
+}
+
+variable "secrets_recovery_window_in_days" {
+  description = "Dias de recuperacion de los secretos borrados (0 en dev/test)"
+  type        = number
+  default     = 0
+}
+
 variable "log_retention_days" {
   description = "Dias que se guardan los logs de los servicios en CloudWatch Logs"
   type        = number

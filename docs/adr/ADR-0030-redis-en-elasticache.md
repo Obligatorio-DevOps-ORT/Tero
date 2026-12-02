@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S3-02 (#36) y S4-14 (#66), PR #?. Lo usa S3-11 (checkout)
+- **Tarea / PRs:** S3-02 (#36), PR #?. Aporta a S4-14 (#66), que cierra el PR del ALB (S3-05) con la URL del ALB. Lo usa S3-11 (checkout)
 
 ## Contexto
 
@@ -32,7 +32,7 @@
    - los outputs `redis_endpoint` y `redis_url` usan `one(module.redis[*]...)` y quedan en `null` cuando está apagado.
 5. **Snapshots por ambiente** con `redis_snapshot_retention_limit`: 0 (sin backups) por defecto y 1 día en prod. Es estado efímero, así que no hace falta una retención más larga ni un snapshot final.
 6. **El output `redis_url` ya viene con `rediss://`** (`rediss://<host>:6379`), listo para `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL`. Así nadie tiene que acordarse de agregar la "s" a mano.
-7. **Outputs con descripción (S4-14)**: todos los outputs del root, de `infra/global` y de los módulos tienen `description`, y los nuevos de Redis también.
+7. **Outputs con descripción (S4-14)**: todos los outputs del root, de `infra/global` y de los módulos tienen `description`, y los nuevos de Redis también. S4-14 se cierra en el PR del ALB (S3-05), que suma el output `alb_url`.
 
 ## Alternativas consideradas
 
