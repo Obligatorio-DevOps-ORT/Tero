@@ -28,6 +28,21 @@ output "ecs_cluster_arn" {
   value       = module.ecs_cluster.cluster_arn
 }
 
+output "rds_endpoint" {
+  description = "Host de Postgres del ambiente (null si enable_rds es false)"
+  value       = one(module.rds[*].endpoint)
+}
+
+output "rds_master_user_secret_arn" {
+  description = "ARN del secreto con las credenciales de Postgres (null si enable_rds es false)"
+  value       = one(module.rds[*].master_user_secret_arn)
+}
+
+output "admin_secret_arn" {
+  description = "ARN del secreto con las credenciales de admin"
+  value       = module.secrets.admin_secret_arn
+}
+
 output "log_group_names" {
   description = "Log group de CloudWatch de cada servicio (servicio => nombre), para el awslogs-group de las task definitions"
   value       = module.logs.log_group_names
