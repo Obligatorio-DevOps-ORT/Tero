@@ -7,7 +7,7 @@ WORKDIR /app
 # Primero solo los manifiestos: Docker cachea la instalación
 # mientras no cambien las dependencias (igual que go.mod en catalog)
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
@@ -17,7 +17,7 @@ RUN npm run build
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 # ---------- Etapa 3: runtime ----------
 FROM node:22-alpine
