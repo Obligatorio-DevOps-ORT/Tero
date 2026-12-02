@@ -49,7 +49,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0023](ADR-0023-formato-comun-de-logs.md) | Logs en JSON con un esquema común en los 6 servicios | Aceptada |
 | [ADR-0024](ADR-0024-logs-en-cloudwatch.md) | Logs en CloudWatch Logs con un log group por servicio y ambiente | Aceptada |
 | [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) | Trivy para dependencias e imágenes, con umbral HIGH/CRITICAL con parche | Aceptada |
-| [ADR-0029](ADR-0029-secretos-del-historial-de-git.md) | Secretos del historial: excepción documentada del commit inicial y escaneo de todo el historial | Propuesta |
+| [ADR-0029](ADR-0029-secretos-del-historial-de-git.md) | Secretos del historial: excepción documentada del commit inicial y escaneo de todo el historial | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 

@@ -1,9 +1,9 @@
 # ADR-0029: Secretos del historial de git: excepción documentada del commit inicial y escaneo de todo el historial
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-01
-- **Decisores:** @nicokuro (propuesta), a revisar por @Mariocgf y @RominaRamon10
-- **Tarea / PRs:** S2-16 (#32), PR por abrir
+- **Decisores:** @nicokuro (propuesta), acordado con @Mariocgf y @RominaRamon10
+- **Tarea / PRs:** S2-16 (#32), PR #131
 
 ## Contexto
 
