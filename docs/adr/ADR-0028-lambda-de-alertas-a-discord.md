@@ -3,7 +3,7 @@
 - **Estado:** Aceptada, con un punto pendiente
 - **Fecha:** 2026-12-01
 - **Decisores:** @Mariocgf, @nicokuro, @RominaRamon10
-- **Tarea / PRs:** S4-08 (#60), PR #N. La creación con Terraform va en S4-09
+- **Tarea / PRs:** S4-08 (#60), PR #136. La creación con Terraform va en S4-09
 
 > **Pendiente de decisión:** el nombre del secreto (`tero-<env>/discord-webhook`) y que Terraform lo cree vacío con el valor cargado por CLI son una propuesta para S4-09. Los confirma @Mariocgf en la revisión de este PR o en S4-09. También queda por decidir si se suscribe un mail al tema SNS como respaldo.
 
