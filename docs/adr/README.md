@@ -49,6 +49,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0023](ADR-0023-formato-comun-de-logs.md) | Logs en JSON con un esquema común en los 6 servicios | Aceptada |
 | [ADR-0024](ADR-0024-logs-en-cloudwatch.md) | Logs en CloudWatch Logs con un log group por servicio y ambiente | Aceptada |
 | [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) | Trivy para dependencias e imágenes, con umbral HIGH/CRITICAL con parche | Aceptada |
+| [ADR-0028](ADR-0028-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
@@ -66,7 +67,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 **Se pueden decidir más adelante:**
 
 - Acceso al admin: restricción por IP o API Gateway (ADR-0011).
-- Servicio serverless y su propósito.
 - Permisos del admin sobre las tres bases (mínimo privilegio).
 - Promoción entre ambientes (GitHub Environments, aprobación manual en prod).
 - Calidad con SonarCloud y sus umbrales (S2-06).
