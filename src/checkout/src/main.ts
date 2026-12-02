@@ -1,7 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { JsonLogger, registrarEventosDelProceso } from './json.logger';
+import { JsonLogger, log, registrarEventosDelProceso } from './json.logger';
 
 registrarEventosDelProceso();
 
@@ -14,4 +14,9 @@ async function bootstrap() {
   const port = process.env.PORT || 8080;
   await app.listen(port);
 }
-bootstrap();
+bootstrap().catch((error: unknown) => {
+  log('ERROR', 'no se pudo arrancar el servicio', {
+    error: error instanceof Error ? error.stack ?? error.message : String(error),
+  });
+  process.exit(1);
+});
