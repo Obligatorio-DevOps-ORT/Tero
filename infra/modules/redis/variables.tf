@@ -26,9 +26,8 @@ variable "engine_version" {
 }
 
 variable "port" {
-  description = "Puerto de Redis, tiene que coincidir con redis_port del modulo network"
+  description = "Puerto de Redis, viene del modulo network (el mismo que abre el SG)"
   type        = number
-  default     = 6379
 }
 
 variable "snapshot_retention_limit" {

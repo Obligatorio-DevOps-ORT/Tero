@@ -42,3 +42,8 @@ output "nat_public_ip" {
   description = "IP publica del NAT Gateway (null si enable_nat_gateway es false)"
   value       = one(aws_eip.nat[*].public_ip)
 }
+
+output "redis_port" {
+  description = "Puerto de Redis que abre el SG redis, para configurar ElastiCache con el mismo valor"
+  value       = var.redis_port
+}
