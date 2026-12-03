@@ -1,0 +1,115 @@
+# Registro de hallazgos de seguridad
+
+Registro de los hallazgos de las herramientas de seguridad del pipeline, con su remediación o su excepción justificada (letra, sección 5.5). Estado al 02/12/2026. Se actualiza en el mismo PR que agrega un hallazgo, una remediación o una excepción, y se revisa completo en el repaso final (S5-15).
+
+Resoluciones: **Remediado** (se corrigió el código o la dependencia) · **Falso positivo** (la regla no aplica, marcado en el código con su justificación) · **Excepción** (riesgo aceptado, justificado en un ADR) · **Aceptado** (deuda técnica registrada, sin impacto en seguridad).
+
+## 1. Herramientas y umbrales
+
+Todas corren en cada PR hacia `main` y en cada push a `main`. Los jobs son checks obligatorios del ruleset `proteccion-main`: si fallan, el PR no se puede mergear.
+
+| Herramienta | Qué analiza | Umbral (falla el pipeline si...) | Decisión |
+| --- | --- | --- | --- |
+| **Gitleaks** 8.30.1 | Secretos en **todo el historial** de git | Hay al menos un secreto (reglas por defecto + regla propia `password-en-config`) | [ADR-0022](adr/ADR-0022-seguridad-del-pipeline.md), [ADR-0029](adr/ADR-0029-secretos-del-historial-de-git.md) |
+| **Semgrep** 1.186.0 | Código (Go, Python, TypeScript), Terraform, Dockerfiles y YAML (SAST) | Hay al menos un hallazgo, de cualquier severidad | [ADR-0022](adr/ADR-0022-seguridad-del-pipeline.md) |
+| **Trivy** 0.76.2, modo `fs` | Dependencias de los 6 servicios (SCA) | Hay una vulnerabilidad HIGH o CRITICAL **con parche** | [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
+| **Trivy** 0.76.2, modo `image` | Cada imagen antes de publicarla en ECR (sistema operativo, binarios y dependencias) | Ídem; si falla, la imagen no se publica | [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
+| **SonarQube Cloud** | Calidad del código nuevo: bugs, vulnerabilidades, *code smells*, hotspots, duplicación | Falla el quality gate "Sonar way" (sin cobertura) | [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
+
+**Criterio "sin parche disponible"** (consultado con el docente, issue [#24](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/24)): Trivy usa `--ignore-unfixed`, así que no falla por vulnerabilidades que todavía no tienen versión corregida. Esas siguen visibles en el escaneo de ECR, que no filtra.
+
+## 2. Hallazgos por herramienta
+
+### 2.1 Gitleaks (secretos)
+
+| Hallazgo | Dónde | Resolución | Evidencia |
+| --- | --- | --- | --- |
+| Contraseñas de Postgres y del admin, y secreto de los JWT, escritos en archivos del repo (observación del auditor) | `docker-compose.yml`, `README.md`, `src/admin/src/app.ts` | **Remediado:** los valores pasan a `.env` (fuera del repo) con `.env.example` vacío, y admin no arranca si faltan | PR [#88](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/88), PR [#107](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/107), [ADR-0021](adr/ADR-0021-secretos-fuera-del-repo-en-local.md) |
+| Las reglas por defecto de Gitleaks no detectaban esas contraseñas | `.gitleaks.toml` | **Remediado:** regla propia `password-en-config` para contraseñas en archivos de configuración | PR [#86](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/86), [ADR-0022](adr/ADR-0022-seguridad-del-pipeline.md) |
+| 7 secretos en el historial (6 contraseñas de Postgres y el `ADMIN_JWT_SECRET`), todos del commit inicial del código base (`56fd8cb`) | `docker-compose.yml` del commit inicial | **Excepción:** el commit se exceptúa en `.gitleaks.toml`. No se reescribe el historial: los valores no se usan en ningún ambiente y reescribirlo rompería los PRs y los tags de ECR | PR [#131](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/131), [ADR-0029](adr/ADR-0029-secretos-del-historial-de-git.md) |
+
+Resultado: escaneo de todo el historial en `main` (103 commits), **0 hallazgos**.
+
+### 2.2 Semgrep (SAST)
+
+| Hallazgo | Dónde | Resolución | Evidencia |
+| --- | --- | --- | --- |
+| Actions de GitHub referenciadas por tag mutable (6) | `.github/workflows/ci.yml` | **Remediado:** todas fijadas al SHA del commit | PR [#112](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/112), [ADR-0022](adr/ADR-0022-seguridad-del-pipeline.md) |
+| Yarn sin *minimal age gate* (1) | `src/checkout/.yarnrc.yml` | **Remediado:** `npmMinimalAgeGate: "7d"`, no instala versiones publicadas hace menos de 7 días | PR [#112](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/112) |
+| `missing-integrity` en el favicon (2) | `src/ui/public/index.html`, `src/admin/public/index.html` | **Falso positivo:** el favicon está embebido como `data:` URI, no es un recurso externo. `nosemgrep` con la justificación al lado | PR [#112](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/112) |
+| `aws-cloudwatch-log-group-unencrypted` (2) | `infra/modules/logs/main.tf`, `infra/modules/rds/main.tf` | **Excepción:** los logs se cifran con la clave administrada por AWS; una clave KMS propia cuesta y no la pide la letra. Los logs no incluyen datos sensibles (ADR-0023) | [ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md), PRs [#121](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/121) (logs) y [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) (RDS) |
+| `aws-secretsmanager-secret-unencrypted` (1) | `infra/modules/secrets/main.tf` | **Excepción:** Secrets Manager siempre cifra, con la clave administrada `aws/secretsmanager`; una clave propia suma costo y permisos sin que la pida la letra | [ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md), PR [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) |
+
+### 2.3 Trivy, dependencias (modo `fs`)
+
+Primera corrida (S2-08): **74 hallazgos HIGH/CRITICAL, todos con parche**. Se resolvieron todos antes de activar el job.
+
+| Servicio | Hallazgos | Críticas | Resolución | Evidencia |
+| --- | --- | --- | --- | --- |
+| catalog (Go) | 29 | 3 | **Remediado:** `pgx`, `grpc`, `otel`, `x/crypto`, `x/net`, `x/text` y `compress` actualizados; Go 1.24 → 1.26 | PR [#115](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/115) |
+| checkout (Node) | 24 | 1 | **Remediado:** NestJS a la última 11.x y dependencias indirectas actualizadas | PR [#115](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/115) |
+| orders (Go) | 21 | 2 | **Remediado:** `pgx`, `x/crypto`, `x/net` y `x/text` actualizados; Go 1.24 → 1.26 | PR [#115](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/115) |
+| ui, admin, cart | 0 | 0 | — | — |
+| checkout: `cross-spawn` 7.0.6, CVE-2026-137199 (publicado el 01/12) | 1 | 1 | **Remediado:** `cross-spawn` 7.1.0. Como esa versión tenía menos de 7 días, requirió una **excepción temporal** al age gate de Yarn (ver sección 3) | PR [#129](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/129) |
+
+### 2.4 Trivy, imágenes (modo `image`)
+
+| Imagen | Hallazgos | Origen | Resolución | Evidencia |
+| --- | --- | --- | --- | --- |
+| catalog, orders | 0 | — | — (Go 1.26 y base `distroless`) | PR [#125](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/125) |
+| checkout, ui, admin | 10 cada una | El `npm` que trae `node:22-alpine` (`brace-expansion`, `ip-address`, `pacote`, `picomatch`, `sigstore`) | **Remediado:** se quitan `npm`, `npx` y `corepack` de la imagen final; los servicios arrancan con `node` | PR [#125](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/125) |
+| cart | 4 | `libzstd1` de Debian (1) y `starlette` 0.38.6 (3), indirecta de `fastapi` | **Remediado:** `apt-get upgrade` en la imagen final; `fastapi` 0.165.0 y `starlette` 1.10.0 fijada | PR [#125](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/125) |
+| checkout, ui, admin (01/12) | 1 cada una | CVE-2026-124709 en el OpenSSL de Alpine (HIGH) | **Remediado:** `apk upgrade` en la imagen final | PR [#129](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/129) |
+
+`starlette` muestra por qué hacen falta los dos modos: como dependencia indirecta no figuraba en `requirements.txt`, así que el modo `fs` no la veía; la encontró el escaneo de la imagen.
+
+### 2.5 SonarQube Cloud (calidad)
+
+Primer análisis de `main`: **44 issues**.
+
+| Hallazgo | Cantidad | Resolución | Evidencia |
+| --- | --- | --- | --- |
+| Scripts de instalación de dependencias habilitados (npm en ui y admin, Yarn en checkout) | 5 | **Remediado:** `npm ci --ignore-scripts` y `enableScripts: false` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
+| Header `X-Powered-By` de Express (ui y admin) | 2 | **Remediado:** `app.disable('x-powered-by')` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
+| `pip install` sin `--only-binary` (cart) | 1 | **Remediado:** solo paquetes precompilados | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
+| `parseInt` / `isNaN` globales (ui y admin) | 5 | **Remediado:** `Number.parseInt` / `Number.isNaN` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
+| Contexto nuevo en lugar del existente (catalog) | 1 | **Remediado:** `context.WithTimeout(ctx, ...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
+| Promesa sin manejar en el arranque (checkout) | 1 | **Remediado:** `bootstrap().catch(...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
+| URLs `http://` internas (ui) | 4 | **Falso positivo:** tráfico entre contenedores en la red privada; en AWS se define por variable de entorno | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
+| Dependencias de cart sin lock de versiones | 1 | **Aceptado:** pendiente del ADR-0025 (fijar las indirectas); el escaneo de la imagen las cubre | Comentario en SonarQube Cloud, [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
+| Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta seguridad ni estabilidad; recomendación en el informe (S4-15) | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
+
+Resultado: **15 remediados y 29 aceptados**, cada aceptado con su comentario en SonarQube Cloud. El quality gate evalúa el código nuevo: desde el #127, ningún PR puede agregar issues nuevos.
+
+## 3. Excepciones vigentes
+
+Todo lo que hoy se suprime o se acepta, en un solo lugar. Cada excepción está en el código junto a su justificación y pasó por la revisión de un PR.
+
+| Excepción | Dónde | Por qué | Hasta cuándo |
+| --- | --- | --- | --- |
+| Gitleaks ignora el commit inicial `56fd8cb` | `.gitleaks.toml` (`[[allowlists]]`, por commit) | Contraseñas por defecto del código base que no se usan en ningún ambiente ([ADR-0029](adr/ADR-0029-secretos-del-historial-de-git.md)) | Permanente |
+| `nosemgrep` de `missing-integrity` (2) | `index.html` de ui y admin | Falso positivo: favicon embebido como `data:` URI | Permanente |
+| `nosemgrep` de log groups sin KMS propia (2) | `infra/modules/logs/main.tf`, `infra/modules/rds/main.tf` | Cifrado con la clave administrada por AWS ([ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md)) | Mientras no se exija KMS propia |
+| `nosemgrep` de secreto sin KMS propia (1) | `infra/modules/secrets/main.tf` | Cifrado con `aws/secretsmanager` ([ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)) | Mientras no se exija KMS propia |
+| Trivy `--ignore-unfixed` | `ci.yml` (jobs de Trivy) | Criterio "sin parche disponible" confirmado por el docente ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | Permanente |
+| Age gate de Yarn: `cross-spawn@7.1.0` preaprobado | `src/checkout/.yarnrc.yml` (`npmPreapprovedPackages`) | La versión que corrige un CVE CRITICAL tenía 2 días ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | **06/12/2026** (tarea en el tablero) |
+| 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 falsos positivos de `http://` interno, 1 lock de pip pendiente ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
+
+No hay ninguna regla desactivada para todo el repo ni ningún `.trivyignore`.
+
+## 4. Verificación de que los gates bloquean (S5-14)
+
+Dos PRs de prueba, cerrados sin mergear (issue [#97](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/97), con capturas):
+
+| Prueba | Qué falló | Resultado |
+| --- | --- | --- |
+| PR [#133](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/133): contraseña inventada en un `.yml` | "Detección de secretos (Gitleaks)": 1 hallazgo de `password-en-config`, con el valor tapado en el log | PR bloqueado |
+| PR [#134](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/134): `urllib3==1.26.4` en cart | "Dependencias vulnerables (Trivy)": 8 HIGH con parche. "Build de cart": falla el escaneo de la imagen **antes** de las credenciales de AWS, así que la imagen no se publica | PR bloqueado |
+
+En los dos casos falló solo el check que correspondía; el resto pasó.
+
+## 5. Pendientes
+
+- Sacar la excepción de `cross-spawn` del age gate el 06/12/2026.
+- Fijar todas las dependencias de cart, incluidas las indirectas ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)).
+- Sumar los hallazgos que aparezcan en los PRs que siguen, por ejemplo la excepción de Semgrep de la Lambda de alertas (S4-08, PR [#136](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/136)) cuando se mergee.
