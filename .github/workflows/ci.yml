@@ -19,19 +19,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Definir qué commits escanear
-        id: rango
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "commits=${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "commits=${{ github.event.before }}..${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          fi
-
+      # Escanea todo el historial del commit que se prueba (HEAD), no las otras
+      # ramas del repo. El commit inicial del código base está exceptuado en
+      # .gitleaks.toml (ver ADR-0029)
       - name: Escanear con Gitleaks
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo \
-            --log-opts="${{ steps.rango.outputs.commits }}" --verbose --redact
+            --log-opts="HEAD" --verbose --redact
 
   semgrep:
     name: Análisis estático (Semgrep)
@@ -53,6 +47,28 @@ jobs:
           name: reporte-semgrep
           path: semgrep.json
           retention-days: 30
+
+  sonarqube:
+    name: Calidad de código (SonarQube Cloud)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el código con todo el historial
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Instalar Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Analizar con SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.qualitygate.wait=true
 
   trivy:
     name: Dependencias vulnerables (Trivy)

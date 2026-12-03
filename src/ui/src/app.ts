@@ -6,6 +6,8 @@ import { log, requestLogger, registrarEventosDelProceso, proxyLogger } from './l
 registrarEventosDelProceso();
 
 const app = express();
+// No anunciar que el servidor es Express (header X-Powered-By): le da pistas a un atacante
+app.disable('x-powered-by');
 
 // Primero el logger, antes de los proxies: así registra también los requests
 // que los proxies responden sin pasar por el resto de la app.
@@ -29,5 +31,5 @@ app.use(express.static(path.join(__dirname, '../public')));
 
 app.get('/health', (_req, res) => res.send('OK'));
 
-const port = parseInt(process.env.PORT || '8080', 10);
+const port = Number.parseInt(process.env.PORT || '8080', 10);
 app.listen(port, () => log('INFO', 'servidor escuchando', { port }));

@@ -17,7 +17,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 # 1) Copiar primero solo requirements.txt e instalar.
 #    Docker cachea esta capa: si solo cambia el código, no reinstala todo.
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install --only-binary :all: -r requirements.txt
 
 # ---------- Etapa 2: runtime ----------
 FROM python:3.12-slim

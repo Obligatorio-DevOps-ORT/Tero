@@ -77,6 +77,18 @@ variable "log_retention_days" {
   type        = number
 }
 
+variable "enable_redis" {
+  description = "Crear Redis (ElastiCache) para checkout (cobra por hora)"
+  type        = bool
+  default     = false
+}
+
+variable "redis_snapshot_retention_limit" {
+  description = "Dias de snapshots automaticos de Redis, 0 = sin backups"
+  type        = number
+  default     = 0
+}
+
 variable "alb_deletion_protection" {
   description = "Impedir que se borre el ALB. Activarlo solo en prod"
   type        = bool

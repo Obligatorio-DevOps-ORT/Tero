@@ -59,6 +59,7 @@
   - Correr `init-db.sql` una vez por ambiente.
   - Test queda sin RDS hasta que se levante el ambiente: en S4-01, poner `enable_rds = true` en `test.tfvars`.
   - En el primer `apply` de prod (S4-01), confirmar que la cuenta acepte 7 días de retención de backups. Si el plan gratuito lo limita, el error aparece recién en el `apply`. En ese caso, bajar el valor y actualizar este ADR.
+  - El snapshot final de prod tiene nombre fijo (`tero-prod-postgres-final`). Si prod se destruye, se recrea y se vuelve a destruir, el segundo `destroy` falla porque ese snapshot ya existe. Antes de ese segundo `destroy`, borrar el snapshot viejo (o copiarlo con otro nombre si hay que conservarlo).
 
 ## Uso de IA
 

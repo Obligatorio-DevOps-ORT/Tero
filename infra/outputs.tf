@@ -48,6 +48,16 @@ output "log_group_names" {
   value       = module.logs.log_group_names
 }
 
+output "redis_endpoint" {
+  description = "Host de Redis para checkout (null si enable_redis = false)"
+  value       = one(module.redis[*].endpoint)
+}
+
+output "redis_url" {
+  description = "URL rediss:// para RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL de checkout (null si enable_redis = false)"
+  value       = one(module.redis[*].url)
+}
+
 output "alb_dns_name" {
   description = "DNS publico del ALB: la tienda en http://<dns> y admin en http://<dns>/admin"
   value       = module.alb.dns_name
