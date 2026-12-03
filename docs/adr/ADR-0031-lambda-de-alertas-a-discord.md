@@ -5,7 +5,7 @@
 - **Decisores:** @Mariocgf, @nicokuro, @RominaRamon10
 - **Tarea / PRs:** S4-08 (#60), PR #136. La creación con Terraform va en S4-09
 
-> **Pendiente de decisión:** el nombre del secreto (`tero-<env>/discord-webhook`) y que Terraform lo cree vacío con el valor cargado por CLI son una propuesta para S4-09. Los confirma @Mariocgf en la revisión de este PR o en S4-09. También queda por decidir si se suscribe un mail al tema SNS como respaldo.
+> **Pendiente de decisión:** si se suscribe también un mail al tema SNS como respaldo cuando falla Discord. Lo decide el equipo en S4-09 o en el repaso final (S5-15).
 
 ## Contexto
 
@@ -25,7 +25,7 @@ CloudWatch Alarm → SNS → Lambda (lambda/alertas/) → webhook de Discord
 
 - **Código:** `lambda/alertas/handler.py`, Python 3.12 (igual que cart), solo librería estándar + `boto3` del runtime. Sin dependencias que empaquetar ni que Trivy tenga que revisar.
 - **Mensaje:** estado con color (rojo ALARM, verde OK, amarillo INSUFFICIENT_DATA), nombre y descripción de la alarma, ambiente, servicio, cambio de estado, motivo, link a la alarma en la consola y link al procedimiento de respuesta (S4-13).
-- **Secreto:** la URL del webhook permite escribir en el canal, así que es un secreto. Se propone guardarla en `tero-<env>/discord-webhook`: Terraform crea el secreto vacío y el valor se carga por CLI, igual que el de admin (ver el recuadro de pendientes).
+- **Secreto:** la URL del webhook permite escribir en el canal, así que es un secreto. Va en `tero-<env>/discord-webhook`: Terraform crea el secreto vacío y el valor se carga por CLI, igual que el de admin. Confirmado por @Mariocgf (Infra) en la revisión del PR #136.
 - **Red:** la Lambda corre **fuera de la VPC**. No habla con la base ni con los servicios, y así sale a internet sin depender del NAT.
 - **Un solo canal** para los tres ambientes; cada mensaje dice el ambiente (variable `AMBIENTE`).
 - **Errores:** si Discord está caído (5xx) o pide esperar (429), la Lambda termina con error y Lambda reintenta 2 veces, que es el valor por defecto cuando SNS la invoca en forma asíncrona. Ante otros rechazos de Discord (4xx, por ejemplo 404 si se borró el webhook) no se reintenta, porque no se arreglaría solo: queda una línea `ERROR` con el código en los logs, pero la invocación no cuenta en la métrica `Errors` de la Lambda. Un mensaje de SNS que no es una alarma (texto, un número, una lista) se manda como texto. Los logs van en JSON con el esquema de [ADR-0023](ADR-0023-formato-comun-de-logs.md) (`"service":"alertas"`), sin la URL del webhook.
