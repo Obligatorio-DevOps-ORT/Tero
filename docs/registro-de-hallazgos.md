@@ -77,7 +77,7 @@ Primer análisis de `main`: **44 issues**.
 | Promesa sin manejar en el arranque (checkout) | 1 | **Remediado:** `bootstrap().catch(...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
 | URLs `http://` internas (ui) | 4 | **Excepción:** el tráfico entre servicios va sin cifrar, dentro de la red privada (subredes privadas y security groups); en AWS la URL se define por variable de entorno | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
 | Dependencias de cart sin lock de versiones | 1 | **Excepción:** pendiente del ADR-0025 (fijar las indirectas); el escaneo de la imagen las cubre | Comentario en SonarQube Cloud, [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
-| Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta seguridad ni estabilidad; recomendación en el informe (S4-15) | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
+| Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta la seguridad (SonarQube lo clasifica como confiabilidad, severidad media); recomendación en el informe (S4-15) | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
 
 Resultado: **15 remediados y 29 aceptados**, cada aceptado con su comentario en SonarQube Cloud. El quality gate evalúa el código nuevo: desde el #127, ningún PR puede agregar issues nuevos.
 
@@ -93,7 +93,7 @@ Todo lo que hoy se suprime o se acepta, en un solo lugar. Cada excepción está 
 | `nosemgrep` de secreto sin KMS propia (1) | `infra/modules/secrets/main.tf` | Cifrado con `aws/secretsmanager` ([ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)) | Mientras no se exija KMS propia |
 | Trivy `--ignore-unfixed` | `ci.yml` (jobs de Trivy) | Criterio "sin parche disponible" confirmado por el docente ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | Permanente |
 | Age gate de Yarn: `cross-spawn@7.1.0` preaprobado | `src/checkout/.yarnrc.yml` (`npmPreapprovedPackages`) | La versión que corrige un CVE CRITICAL tenía 2 días ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | **06/12/2026** (tarea en el tablero) |
-| 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 excepciones de `http://` interno`, 1 lock de pip pendiente ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
+| 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 excepciones de `http://` interno, 1 lock de pip pendiente ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
 
 No hay ninguna regla desactivada para todo el repo ni ningún `.trivyignore`.
 
