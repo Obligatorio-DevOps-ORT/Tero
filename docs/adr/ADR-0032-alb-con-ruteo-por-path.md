@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S3-05 (#39) y S4-14 (#66), PR #?. Lo usan S3-11 (servicios ui y admin) y S3-09 (deploy)
+- **Tarea / PRs:** S3-05 (#39) y S4-14 (#66), PR #139. Lo usan S3-11 (servicios ui y admin) y S3-09 (deploy)
 
 ## Contexto
 
@@ -25,7 +25,7 @@
 2. **Dos target groups, `ui` y `admin`**, con `for_each` sobre los nombres:
    - `target_type = "ip"`, que es lo que exige Fargate;
    - puerto 8080 y HTTP;
-   - health check en `/health`, que espera un 200, cada 15 s, con 2 checks para quedar healthy y 3 para unhealthy. Con los valores por defecto (30 s y 5 checks), una task nueva tarda 150 s en recibir tráfico; así tarda unos 30 s;
+   - health check en `/health`, que espera un 200, cada 15 s, con 2 checks para quedar healthy y 3 para unhealthy. Con los valores por defecto del provider de Terraform (30 s y 3 checks), una task nueva tarda unos 90 s en recibir tráfico; así tarda unos 30 s;
    - `deregistration_delay = 30`: por defecto son 300 s de drenaje en cada deploy.
 3. **Un listener HTTP en el 80.** Por defecto va a **ui**. Una regla con prioridad 10 manda a **admin** las rutas `["/admin", "/admin/*", "/auth/*"]`:
    - `/admin` va aparte porque `/admin/*` exige la barra: sin ese valor, `http://<dns>/admin` caería en ui y daría 404;
@@ -61,7 +61,6 @@
   - conseguir un dominio: listener 443 con certificado de ACM, redirección del 80 al 443 y, si conviene, ruteo por host para admin;
   - que ui empiece a usar `/auth` o `/admin`: pasar admin a otro puerto o a otro host.
 - **Pendientes:**
-  - aplicar en dev cuando se mergee el PR #126. Desde esta rama, el `plan` destruye el secreto `tero-dev/admin`, que está en el state de dev pero todavía no en `main`;
   - en S3-11, ui y admin usan `alb_target_group_arns["ui"]` y `["admin"]` en su bloque `load_balancer`;
   - si queda tiempo después de S3-11, activar los access logs del ALB en un bucket S3 y sacar el `nosemgrep` del `aws_lb`;
   - cuando haya servicios corriendo en dev, poner `enable_nat_gateway = true` en `dev.tfvars`. Si no, un `apply` sin el flag destruye el NAT y las tasks nuevas no pueden bajar la imagen ni leer los secretos.
