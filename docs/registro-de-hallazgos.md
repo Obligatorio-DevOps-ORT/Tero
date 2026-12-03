@@ -37,7 +37,7 @@ Resultado: escaneo de todo el historial en `main` (103 commits), **0 hallazgos**
 | Actions de GitHub referenciadas por tag mutable (6) | `.github/workflows/ci.yml` | **Remediado:** todas fijadas al SHA del commit | PR [#112](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/112), [ADR-0022](adr/ADR-0022-seguridad-del-pipeline.md) |
 | Yarn sin *minimal age gate* (1) | `src/checkout/.yarnrc.yml` | **Remediado:** `npmMinimalAgeGate: "7d"`, no instala versiones publicadas hace menos de 7 días | PR [#112](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/112) |
 | `missing-integrity` en el favicon (2) | `src/ui/public/index.html`, `src/admin/public/index.html` | **Falso positivo:** el favicon está embebido como `data:` URI, no es un recurso externo. `nosemgrep` con la justificación al lado | PR [#112](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/112) |
-| `aws-cloudwatch-log-group-unencrypted` (2) | `infra/modules/logs/main.tf`, `infra/modules/rds/main.tf` | **Excepción:** los logs se cifran con la clave administrada por AWS; una clave KMS propia cuesta y no la pide la letra. Los logs no incluyen datos sensibles (ADR-0023) | [ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md), PRs [#121](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/121) (logs) y [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) (RDS) |
+| `aws-cloudwatch-log-group-unencrypted` (2) | `infra/modules/logs/main.tf`, `infra/modules/rds/main.tf` | **Excepción:** los logs se cifran con la clave administrada por AWS; una clave KMS propia cuesta y no la pide la letra. Los logs no incluyen datos sensibles ([ADR-0023](adr/ADR-0023-formato-comun-de-logs.md)) | [ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md), PRs [#121](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/121) (logs) y [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) (RDS) |
 | `aws-secretsmanager-secret-unencrypted` (1) | `infra/modules/secrets/main.tf` | **Excepción:** Secrets Manager siempre cifra, con la clave administrada `aws/secretsmanager`; una clave propia suma costo y permisos sin que la pida la letra | [ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md), PR [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) |
 
 ### 2.3 Trivy, dependencias (modo `fs`)
@@ -75,8 +75,8 @@ Primer análisis de `main`: **44 issues**.
 | `parseInt` / `isNaN` globales (ui y admin) | 5 | **Remediado:** `Number.parseInt` / `Number.isNaN` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
 | Contexto nuevo en lugar del existente (catalog) | 1 | **Remediado:** `context.WithTimeout(ctx, ...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
 | Promesa sin manejar en el arranque (checkout) | 1 | **Remediado:** `bootstrap().catch(...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
-| URLs `http://` internas (ui) | 4 | **Falso positivo:** tráfico entre contenedores en la red privada; en AWS se define por variable de entorno | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
-| Dependencias de cart sin lock de versiones | 1 | **Aceptado:** pendiente del ADR-0025 (fijar las indirectas); el escaneo de la imagen las cubre | Comentario en SonarQube Cloud, [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
+| URLs `http://` internas (ui) | 4 | **Excepción:** el tráfico entre servicios va sin cifrar, dentro de la red privada (subredes privadas y security groups); en AWS la URL se define por variable de entorno | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
+| Dependencias de cart sin lock de versiones | 1 | **Excepción:** pendiente del ADR-0025 (fijar las indirectas); el escaneo de la imagen las cubre | Comentario en SonarQube Cloud, [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
 | Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta seguridad ni estabilidad; recomendación en el informe (S4-15) | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
 
 Resultado: **15 remediados y 29 aceptados**, cada aceptado con su comentario en SonarQube Cloud. El quality gate evalúa el código nuevo: desde el #127, ningún PR puede agregar issues nuevos.
@@ -93,7 +93,7 @@ Todo lo que hoy se suprime o se acepta, en un solo lugar. Cada excepción está 
 | `nosemgrep` de secreto sin KMS propia (1) | `infra/modules/secrets/main.tf` | Cifrado con `aws/secretsmanager` ([ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)) | Mientras no se exija KMS propia |
 | Trivy `--ignore-unfixed` | `ci.yml` (jobs de Trivy) | Criterio "sin parche disponible" confirmado por el docente ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | Permanente |
 | Age gate de Yarn: `cross-spawn@7.1.0` preaprobado | `src/checkout/.yarnrc.yml` (`npmPreapprovedPackages`) | La versión que corrige un CVE CRITICAL tenía 2 días ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | **06/12/2026** (tarea en el tablero) |
-| 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 falsos positivos de `http://` interno, 1 lock de pip pendiente ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
+| 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 excepciones de `http://` interno`, 1 lock de pip pendiente ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
 
 No hay ninguna regla desactivada para todo el repo ni ningún `.trivyignore`.
 
