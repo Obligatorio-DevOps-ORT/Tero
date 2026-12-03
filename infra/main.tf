@@ -57,3 +57,14 @@ module "logs" {
   services       = toset(local.services)
   retention_days = var.log_retention_days
 }
+
+module "redis" {
+  source = "./modules/redis"
+  count  = var.enable_redis ? 1 : 0
+
+  name                     = "tero-${var.env}"
+  private_subnet_ids       = module.network.private_subnet_ids
+  security_group_id        = module.network.redis_sg_id
+  port                     = module.network.redis_port
+  snapshot_retention_limit = var.redis_snapshot_retention_limit
+}

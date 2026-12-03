@@ -19,19 +19,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Definir qué commits escanear
-        id: rango
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "commits=${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "commits=${{ github.event.before }}..${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          fi
-
+      # Escanea todo el historial del commit que se prueba (HEAD), no las otras
+      # ramas del repo. El commit inicial del código base está exceptuado en
+      # .gitleaks.toml (ver ADR-0029)
       - name: Escanear con Gitleaks
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo \
-            --log-opts="${{ steps.rango.outputs.commits }}" --verbose --redact
+            --log-opts="HEAD" --verbose --redact
 
   semgrep:
     name: Análisis estático (Semgrep)

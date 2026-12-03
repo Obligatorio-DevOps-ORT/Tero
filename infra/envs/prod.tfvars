@@ -11,3 +11,5 @@ log_retention_days              = 30
 db_deletion_protection          = true
 db_skip_final_snapshot          = false
 db_backup_retention_period      = 7
+enable_redis                    = true
+redis_snapshot_retention_limit  = 1

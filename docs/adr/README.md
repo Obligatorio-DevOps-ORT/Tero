@@ -37,6 +37,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod | Aceptada |
 | [ADR-0026](ADR-0026-postgres-en-rds.md) | Postgres en RDS, una instancia para las tres bases, apagada por defecto | Aceptada |
 | [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
+| [ADR-0030](ADR-0030-redis-en-elasticache.md) | Redis en ElastiCache, un replication group de un nodo, cifrado y apagado por defecto | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
@@ -50,13 +51,13 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0024](ADR-0024-logs-en-cloudwatch.md) | Logs en CloudWatch Logs con un log group por servicio y ambiente | Aceptada |
 | [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) | Trivy para dependencias e imágenes, con umbral HIGH/CRITICAL con parche | Aceptada |
 | [ADR-0028](ADR-0028-calidad-con-sonarqube-cloud.md) | Calidad de código con SonarQube Cloud y el quality gate "Sonar way", sin cobertura | Aceptada |
+| [ADR-0029](ADR-0029-secretos-del-historial-de-git.md) | Secretos del historial: excepción documentada del commit inicial y escaneo de todo el historial | Aceptada |
 | [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada, con un punto pendiente |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
 **Bloquean el hito S3-10 (catalog desplegado en Dev):**
 
-- Redis: ElastiCache o tarea de ECS. El security group (ADR-0011) ya asume ElastiCache. La base de datos quedó resuelta en el [ADR-0026](ADR-0026-postgres-en-rds.md).
 - Descubrimiento de servicios en ECS: Service Connect o Cloud Map. El nombre de `cart` en la red tiene que ser `carts` (ADR-0012).
 
 **Puntos pendientes dentro de ADRs ya aceptados:**
@@ -71,7 +72,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 - Permisos del admin sobre las tres bases (mínimo privilegio).
 - Promoción entre ambientes (GitHub Environments, aprobación manual en prod).
 - Imágenes base fijadas por digest y cómo se actualizan (ver [ADR-0020](ADR-0020-imagenes-multi-stage-minimas-no-root.md)).
-- Qué hacer con los secretos del historial de git (S2-16).
 
 ## Cómo agregar un ADR
 

@@ -76,3 +76,15 @@ variable "log_retention_days" {
   description = "Dias que se guardan los logs de los servicios en CloudWatch Logs"
   type        = number
 }
+
+variable "enable_redis" {
+  description = "Crear Redis (ElastiCache) para checkout (cobra por hora)"
+  type        = bool
+  default     = false
+}
+
+variable "redis_snapshot_retention_limit" {
+  description = "Dias de snapshots automaticos de Redis, 0 = sin backups"
+  type        = number
+  default     = 0
+}
