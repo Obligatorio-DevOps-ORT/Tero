@@ -70,9 +70,14 @@ def obtener_webhook_url():
     if not arn:
         raise RuntimeError("Falta la variable WEBHOOK_SECRET_ARN")
 
-    import boto3  # se importa aca para poder probar el formateo sin boto3
+    # Se importan aca para poder probar el formateo sin boto3
+    import boto3
+    from botocore.config import Config
 
-    cliente = boto3.client("secretsmanager")
+    # Timeouts explicitos: los de boto3 por defecto son de 60 s, mas que el
+    # timeout de la Lambda. Peor caso: 2 intentos x (2 s + 2 s) = 8 s.
+    config = Config(connect_timeout=2, read_timeout=2, retries={"total_max_attempts": 2})
+    cliente = boto3.client("secretsmanager", config=config)
     _webhook_cache = cliente.get_secret_value(SecretId=arn)["SecretString"].strip()
     return _webhook_cache
 

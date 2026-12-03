@@ -70,7 +70,7 @@ unset DISCORD_WEBHOOK_URL
 | Runtime / handler | `python3.12` / `handler.lambda_handler` |
 | Código | Zip de `lambda/alertas/` con `archive_file` (excluir `test_handler.py` y `eventos/`) |
 | Red | **Sin `vpc_config`**: fuera de la VPC sale a internet sin el NAT (ADR-0010) |
-| Timeout / memoria | 10 s / 128 MB |
+| Timeout / memoria | 15 s / 128 MB (peor caso en frío: 8 s de Secrets Manager + 5 s de Discord) |
 | Variables de entorno | `WEBHOOK_SECRET_ARN`, `AMBIENTE = var.env`, `RUNBOOK_URL` |
 | Secreto | `tero-<env>/discord-webhook`: Terraform crea el secreto **vacío** y el valor (la URL, texto plano) se carga por CLI, igual que `tero-<env>/admin` (ADR-0027) |
 | Permisos del rol | `AWSLambdaBasicExecutionRole` (logs) + `secretsmanager:GetSecretValue` solo sobre ese ARN |
