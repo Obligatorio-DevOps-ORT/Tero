@@ -37,6 +37,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod | Aceptada |
 | [ADR-0026](ADR-0026-postgres-en-rds.md) | Postgres en RDS, una instancia para las tres bases, apagada por defecto | Aceptada |
 | [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
+| [ADR-0030](ADR-0030-redis-en-elasticache.md) | Redis en ElastiCache, un replication group de un nodo, cifrado y apagado por defecto | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
@@ -56,7 +57,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 
 **Bloquean el hito S3-10 (catalog desplegado en Dev):**
 
-- Redis: ElastiCache o tarea de ECS. El security group (ADR-0011) ya asume ElastiCache. La base de datos quedó resuelta en el [ADR-0026](ADR-0026-postgres-en-rds.md).
 - Descubrimiento de servicios en ECS: Service Connect o Cloud Map. El nombre de `cart` en la red tiene que ser `carts` (ADR-0012).
 
 **Puntos pendientes dentro de ADRs ya aceptados:**
