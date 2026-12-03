@@ -1,6 +1,6 @@
 # Registro de hallazgos de seguridad
 
-Registro de los hallazgos de las herramientas de seguridad del pipeline, con su remediación o su excepción justificada (letra, sección 5.5). Estado al 02/12/2026. Se actualiza en el mismo PR que agrega un hallazgo, una remediación o una excepción, y se revisa completo en el repaso final (S5-15).
+Registro de los hallazgos de las herramientas de seguridad del pipeline, con su remediación o su excepción justificada (letra, sección 5.5). Estado al 03/12/2026. Se actualiza en el mismo PR que agrega un hallazgo, una remediación o una excepción, y se revisa completo en el repaso final (S5-15).
 
 Resoluciones: **Remediado** (se corrigió el código o la dependencia) · **Falso positivo** (la regla no aplica, marcado en el código con su justificación) · **Excepción** (riesgo aceptado, justificado en un ADR) · **Aceptado** (deuda técnica registrada, sin impacto en seguridad).
 
@@ -39,6 +39,7 @@ Resultado: escaneo de todo el historial en `main` (103 commits), **0 hallazgos**
 | `missing-integrity` en el favicon (2) | `src/ui/public/index.html`, `src/admin/public/index.html` | **Falso positivo:** el favicon está embebido como `data:` URI, no es un recurso externo. `nosemgrep` con la justificación al lado | PR [#112](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/112) |
 | `aws-cloudwatch-log-group-unencrypted` (2) | `infra/modules/logs/main.tf`, `infra/modules/rds/main.tf` | **Excepción:** los logs se cifran con la clave administrada por AWS; una clave KMS propia cuesta y no la pide la letra. Los logs no incluyen datos sensibles ([ADR-0023](adr/ADR-0023-formato-comun-de-logs.md)) | [ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md), PRs [#121](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/121) (logs) y [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) (RDS) |
 | `aws-secretsmanager-secret-unencrypted` (1) | `infra/modules/secrets/main.tf` | **Excepción:** Secrets Manager siempre cifra, con la clave administrada `aws/secretsmanager`; una clave propia suma costo y permisos sin que la pida la letra | [ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md), PR [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) |
+| `dynamic-urllib-use-detected` (1) | `lambda/alertas/handler.py` | **Excepción:** `urllib` con una URL variable podría abrir `file://`. La URL sale de Secrets Manager (no del usuario) y `validar_url` solo acepta `https` de `discord.com` o `discordapp.com`, con pruebas. Con `--disable-nosem` el hallazgo reaparece, así que la supresión es necesaria | [ADR-0031](adr/ADR-0031-lambda-de-alertas-a-discord.md), PR [#136](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/136) |
 
 ### 2.3 Trivy, dependencias (modo `fs`)
 
@@ -91,6 +92,7 @@ Todo lo que hoy se suprime o se acepta, en un solo lugar. Cada excepción está 
 | `nosemgrep` de `missing-integrity` (2) | `index.html` de ui y admin | Falso positivo: favicon embebido como `data:` URI | Permanente |
 | `nosemgrep` de log groups sin KMS propia (2) | `infra/modules/logs/main.tf`, `infra/modules/rds/main.tf` | Cifrado con la clave administrada por AWS ([ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md)) | Mientras no se exija KMS propia |
 | `nosemgrep` de secreto sin KMS propia (1) | `infra/modules/secrets/main.tf` | Cifrado con `aws/secretsmanager` ([ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)) | Mientras no se exija KMS propia |
+| `nosemgrep` de `urllib` con URL variable (1) | `lambda/alertas/handler.py` | La URL del webhook sale de Secrets Manager y `validar_url` solo acepta `https` de Discord ([ADR-0031](adr/ADR-0031-lambda-de-alertas-a-discord.md)) | Mientras la Lambda use `urllib` |
 | Trivy `--ignore-unfixed` | `ci.yml` (jobs de Trivy) | Criterio "sin parche disponible" confirmado por el docente ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | Permanente |
 | Age gate de Yarn: `cross-spawn@7.1.0` preaprobado | `src/checkout/.yarnrc.yml` (`npmPreapprovedPackages`) | La versión que corrige un CVE CRITICAL tenía 2 días ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | **06/12/2026** (tarea en el tablero) |
 | 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 excepciones de `http://` interno`, 1 lock de pip pendiente ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
@@ -112,4 +114,4 @@ En los dos casos falló solo el check que correspondía; el resto pasó.
 
 - Sacar la excepción de `cross-spawn` del age gate el 06/12/2026.
 - Fijar todas las dependencias de cart, incluidas las indirectas ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)).
-- Sumar los hallazgos que aparezcan en los PRs que siguen, por ejemplo la excepción de Semgrep de la Lambda de alertas (S4-08, PR [#136](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/136)) cuando se mergee.
+- Sumar los hallazgos que aparezcan en los PRs que siguen.
