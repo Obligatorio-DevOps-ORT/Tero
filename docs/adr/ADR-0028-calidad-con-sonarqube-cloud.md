@@ -69,9 +69,9 @@ El primer análisis de `main` encontró **44 issues**:
 | `parseInt` / `isNaN` sin `Number.` (ui y admin) | 5 | **Arreglado** |
 | Contexto nuevo en lugar del existente (catalog) | 1 | **Arreglado:** `context.WithTimeout(ctx, ...)` |
 | Promesa sin manejar en el arranque (checkout) | 1 | **Arreglado:** `bootstrap().catch(...)` |
-| URLs `http://` internas (ui) | 4 | **Aceptado, falso positivo:** tráfico entre contenedores en la red privada; en producción se define por variable de entorno |
+| URLs `http://` internas (ui) | 4 | **Excepción:** el tráfico entre servicios va sin cifrar, dentro de la red privada; en producción la URL se define por variable de entorno |
 | Dependencias de cart sin lock | 1 | **Aceptado:** ya es un pendiente del [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) |
-| Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta seguridad ni estabilidad; va al informe con su recomendación |
+| Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta la seguridad (SonarQube lo clasifica como confiabilidad); va al informe con su recomendación |
 
 **15 arreglados y 29 aceptados**, cada aceptado con su comentario en SonarQube Cloud. Con los arreglos, el análisis del PR dio **0 issues nuevos** y el quality gate **PASSED**.
 
