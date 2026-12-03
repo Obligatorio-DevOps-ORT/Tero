@@ -88,3 +88,9 @@ variable "redis_snapshot_retention_limit" {
   type        = number
   default     = 0
 }
+
+variable "alb_deletion_protection" {
+  description = "Impedir que se borre el ALB. Activarlo solo en prod"
+  type        = bool
+  default     = false
+}
