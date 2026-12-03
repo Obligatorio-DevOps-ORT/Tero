@@ -9,6 +9,8 @@ import { log, requestLogger, registrarEventosDelProceso } from './logger';
 registrarEventosDelProceso();
 
 const app = express();
+// No anunciar que el servidor es Express (header X-Powered-By): le da pistas a un atacante
+app.disable('x-powered-by');
 app.use(requestLogger);
 app.use(express.json());
 
@@ -36,7 +38,7 @@ const DB_PASS      = process.env.DB_PASSWORD as string;
 
 // Configuración no secreta: mantiene sus valores por defecto.
 const DB_HOST      = process.env.DB_HOST             || 'db';
-const DB_PORT      = parseInt(process.env.DB_PORT    || '5432');
+const DB_PORT      = Number.parseInt(process.env.DB_PORT    || '5432', 10);
 const DB_USER      = process.env.DB_USER             || 'retail_user';
 
 const catalogDb = new Pool({ host: DB_HOST, port: DB_PORT, database: 'catalogdb', user: DB_USER, password: DB_PASS });
@@ -172,5 +174,5 @@ app.get('*', (_req: Request, res: Response): void => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
-const port = parseInt(process.env.PORT || '8080');
+const port = Number.parseInt(process.env.PORT || '8080', 10);
 app.listen(port, () => log('INFO', 'servidor escuchando', { port }));

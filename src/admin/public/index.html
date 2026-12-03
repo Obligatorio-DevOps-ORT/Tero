@@ -333,8 +333,8 @@
   $('modal-save').onclick = async () => {
     const name  = $('f-name').value.trim();
     const desc  = $('f-desc').value.trim();
-    const price = parseInt($('f-price').value);
-    if (!name || isNaN(price) || price < 0) { $('modal-error').textContent = 'Completá el nombre y un precio válido.'; return; }
+    const price = Number.parseInt($('f-price').value, 10);
+    if (!name || Number.isNaN(price) || price < 0) { $('modal-error').textContent = 'Completá el nombre y un precio válido.'; return; }
 
     const url = editingId ? `/admin/api/products/${editingId}` : '/admin/api/products';
     const method = editingId ? 'PUT' : 'POST';

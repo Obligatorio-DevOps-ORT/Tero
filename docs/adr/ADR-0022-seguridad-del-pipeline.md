@@ -117,7 +117,7 @@ Los SHA se tomaron de los releases oficiales de cada action (`git ls-remote --ta
 
 **Lo que aceptamos:**
 
-- **Gitleaks no revisa el historial viejo.** Los secretos del commit inicial siguen ahí. Se tratan aparte en S2-16 (baseline o excepción documentada). En cualquier caso, esos valores no se usan en ningún ambiente ([ADR-0021](ADR-0021-secretos-fuera-del-repo-en-local.md)).
+- **Gitleaks revisaba solo los commits nuevos.** Desde S2-16 escanea todo el historial, con el commit inicial exceptuado ([ADR-0029](ADR-0029-secretos-del-historial-de-git.md)). Los valores de ese commit no se usan en ningún ambiente ([ADR-0021](ADR-0021-secretos-fuera-del-repo-en-local.md)).
 - **Las actions fijadas no se actualizan solas.** Hay que subir el SHA a mano o con una herramienta (ver pendientes).
 - **Semgrep depende del registro de Semgrep:** si `semgrep.dev` no responde, el job falla aunque el código esté bien. Se resuelve con un re-run.
 - Un falso positivo frena el PR hasta que alguien lo justifique y lo marque. Es el precio de tener el umbral en cero.
@@ -128,7 +128,6 @@ Los SHA se tomaron de los releases oficiales de cada action (`git ls-remote --ta
 
 - Agregar `needs: gitleaks` al job de build, para no publicar imágenes si Gitleaks falla en `main` (sugerido en el #103; también figura en [ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)).
 - Sumar Dependabot (ecosistema `github-actions`) para que las actions fijadas se actualicen con PRs revisables.
-- Decidir qué hacer con los secretos del historial (S2-16).
 - Activar el *secret scanning* y la *push protection* de GitHub como capa extra: son gratis en repos públicos y frenan el push antes de que llegue al pipeline.
 - SCA con Trivy en modo filesystem (S2-08) y escaneo de imágenes con Trivy (S3-06) van en su propio ADR, junto con la interpretación de "sin parche disponible" que se consultó al docente.
 
