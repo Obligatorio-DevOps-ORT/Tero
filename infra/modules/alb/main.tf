@@ -2,7 +2,7 @@ locals {
   target_groups = toset(["ui", "admin"])
 }
 
-# Sin access logs: necesitan un bucket S3 propio, fuera del alcance de S3-05. Excepcion justificada en ADR-0031
+# Sin access logs: necesitan un bucket S3 propio, fuera del alcance de S3-05. Excepcion justificada en ADR-0032
 # nosemgrep: terraform.aws.security.aws-elb-access-logs-not-enabled.aws-elb-access-logs-not-enabled
 resource "aws_lb" "this" {
   name               = "${var.name}-alb"
@@ -40,7 +40,7 @@ resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80
 
-  # Solo HTTP: sin dominio no hay certificado de ACM para HTTPS. Excepcion justificada en ADR-0011 y ADR-0031
+  # Solo HTTP: sin dominio no hay certificado de ACM para HTTPS. Excepcion justificada en ADR-0011 y ADR-0032
   # nosemgrep: terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version
   protocol = "HTTP"
 

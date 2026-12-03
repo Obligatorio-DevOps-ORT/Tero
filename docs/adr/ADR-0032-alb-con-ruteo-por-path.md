@@ -1,4 +1,4 @@
-# ADR-0031: Un ALB por ambiente, con admin ruteado por path en el mismo listener
+# ADR-0032: Un ALB por ambiente, con admin ruteado por path en el mismo listener
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
@@ -7,16 +7,16 @@
 
 ## Contexto
 
-- Hay dos servicios que se exponen a internet: **ui** (la tienda) y **admin** (el panel). Los dos escuchan en el 8080 y tienen `GET /health` (`src/ui/src/app.ts:30`, `src/admin/src/app.ts:168`). En local, el compose publica ui en el 8080 y admin en el 8081 (`docker-compose.yml`).
+- Hay dos servicios que se exponen a internet: **ui** (la tienda) y **admin** (el panel). Los dos escuchan en el 8080 y tienen `GET /health` (`src/ui/src/app.ts:32`, `src/admin/src/app.ts:170`). En local, el compose publica ui en el 8080 y admin en el 8081 (`docker-compose.yml`).
 - Los security groups ([ADR-0011](ADR-0011-security-groups.md)) ya asumen un ALB: el SG `alb` abre **solo el 80** desde internet (`infra/modules/network/security_groups.tf:53`) y sale al 8080 hacia el SG `ecs`. El módulo `network` ya exporta `public_subnet_ids` y `alb_sg_id`.
 - No tenemos dominio propio ni Route53: la única dirección pública es el DNS que AWS le asigna al ALB. Sin dominio no hay certificado de ACM, así que el listener es HTTP.
 - Las tasks corren en Fargate con `awsvpc`, así que cada una tiene su propia IP y no hay instancias EC2 para registrar.
 - **El problema es cómo llegar a admin por el mismo ALB.** El front de admin llama a rutas absolutas: `/auth/login`, `/auth/logout`, `/auth/me` (`src/admin/public/index.html:255`, `267`, `415`) y `/admin/api/*` (`290`, `339`, `360`). Una regla solo por `/admin/*` no alcanza, porque el login iría a ui.
 - Lo que hace posible el ruteo por path, verificado en el código:
-  - admin tiene un catch-all (`app.get('*')`, `src/admin/src/app.ts:171`) que devuelve `index.html` para cualquier ruta, así que `GET /admin` ya sirve el panel;
+  - admin tiene un catch-all (`app.get('*')`, `src/admin/src/app.ts:173`) que devuelve `index.html` para cualquier ruta, así que `GET /admin` ya sirve el panel;
   - el `index.html` de admin no tiene recursos locales: CSS y JS van inline y las fuentes vienen de Google Fonts;
-  - la cookie `token` no define `path` (`src/admin/src/app.ts:82`), así que vale para todo el dominio;
-  - ui solo usa `/api/catalog`, `/api/carts`, `/api/checkout`, `/api/orders`, sus archivos estáticos y `/health` (`src/ui/src/app.ts:23-30`). No usa `/admin` ni `/auth`.
+  - la cookie `token` no define `path` (`src/admin/src/app.ts:84`), así que vale para todo el dominio;
+  - ui solo usa `/api/catalog`, `/api/carts`, `/api/checkout`, `/api/orders`, sus archivos estáticos y `/health` (`src/ui/src/app.ts:25-32`). No usa `/admin` ni `/auth`.
 - Material del curso: el laboratorio *T06 › 01-ECS › 04-LoadBalancing-AutoScaling* comparte un ALB entre dos servicios de ECS con reglas por path (`/app1*`, `/app2*`), y *T05 › 02-Proyecto-WebApp › 04-Escalar* arma el ALB en Terraform (balanceador, target group y listener). El teórico T04.1 define el ALB como el balanceador de capa 7 que dirige el tráfico "en función del contenido de la solicitud".
 
 ## Decisión
