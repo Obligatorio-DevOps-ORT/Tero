@@ -57,3 +57,18 @@ output "redis_url" {
   description = "URL rediss:// para RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL de checkout (null si enable_redis = false)"
   value       = one(module.redis[*].url)
 }
+
+output "alb_dns_name" {
+  description = "DNS publico del ALB: la tienda en http://<dns> y admin en http://<dns>/admin"
+  value       = module.alb.dns_name
+}
+
+output "alb_target_group_arns" {
+  description = "ARN de cada target group (ui, admin), para el bloque load_balancer de los servicios ECS"
+  value       = module.alb.target_group_arns
+}
+
+output "alb_url" {
+  description = "URL publica del ambiente: la tienda en esta URL y admin en <url>/admin"
+  value       = "http://${module.alb.dns_name}"
+}

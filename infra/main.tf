@@ -68,3 +68,13 @@ module "redis" {
   port                     = module.network.redis_port
   snapshot_retention_limit = var.redis_snapshot_retention_limit
 }
+
+module "alb" {
+  source = "./modules/alb"
+
+  name                = "tero-${var.env}"
+  vpc_id              = module.network.vpc_id
+  public_subnet_ids   = module.network.public_subnet_ids
+  security_group_id   = module.network.alb_sg_id
+  deletion_protection = var.alb_deletion_protection
+}

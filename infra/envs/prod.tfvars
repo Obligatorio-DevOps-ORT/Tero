@@ -13,3 +13,4 @@ db_skip_final_snapshot          = false
 db_backup_retention_period      = 7
 enable_redis                    = true
 redis_snapshot_retention_limit  = 1
+alb_deletion_protection         = true
