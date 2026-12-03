@@ -36,7 +36,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0017](ADR-0017-capacity-providers.md) | Fargate Spot en dev y test; en prod, 1 task on-demand fija | Aceptada |
 | [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod | Aceptada |
 | [ADR-0026](ADR-0026-postgres-en-rds.md) | Postgres en RDS, una instancia para las tres bases, apagada por defecto | Aceptada |
-| [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada, con un punto pendiente |
+| [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
@@ -50,7 +50,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0024](ADR-0024-logs-en-cloudwatch.md) | Logs en CloudWatch Logs con un log group por servicio y ambiente | Aceptada |
 | [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) | Trivy para dependencias e imágenes, con umbral HIGH/CRITICAL con parche | Aceptada |
 | [ADR-0028](ADR-0028-calidad-con-sonarqube-cloud.md) | Calidad de código con SonarQube Cloud y el quality gate "Sonar way", sin cobertura | Aceptada |
-| [ADR-0028](ADR-0028-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada |
+| [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada, con un punto pendiente |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 

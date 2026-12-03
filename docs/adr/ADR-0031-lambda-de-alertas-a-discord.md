@@ -1,4 +1,4 @@
-# ADR-0028: Lambda de alertas que notifica en Discord
+# ADR-0031: Lambda de alertas que notifica en Discord
 
 - **Estado:** Aceptada, con un punto pendiente
 - **Fecha:** 2026-12-01
@@ -28,7 +28,7 @@ CloudWatch Alarm → SNS → Lambda (lambda/alertas/) → webhook de Discord
 - **Secreto:** la URL del webhook permite escribir en el canal, así que es un secreto. Se propone guardarla en `tero-<env>/discord-webhook`: Terraform crea el secreto vacío y el valor se carga por CLI, igual que el de admin (ver el recuadro de pendientes).
 - **Red:** la Lambda corre **fuera de la VPC**. No habla con la base ni con los servicios, y así sale a internet sin depender del NAT.
 - **Un solo canal** para los tres ambientes; cada mensaje dice el ambiente (variable `AMBIENTE`).
-- **Errores:** si Discord no responde, la Lambda termina con error y Lambda reintenta 2 veces, que es el valor por defecto cuando SNS la invoca en forma asíncrona. Los logs van en JSON con el esquema de [ADR-0023](ADR-0023-formato-comun-de-logs.md) (`"service":"alertas"`), sin la URL del webhook.
+- **Errores:** si Discord está caído (5xx) o pide esperar (429), la Lambda termina con error y Lambda reintenta 2 veces, que es el valor por defecto cuando SNS la invoca en forma asíncrona. Ante otros rechazos de Discord (4xx, por ejemplo 404 si se borró el webhook) no se reintenta, porque no se arreglaría solo: queda una línea `ERROR` con el código en los logs, pero la invocación no cuenta en la métrica `Errors` de la Lambda. Un mensaje de SNS que no es una alarma (texto, un número, una lista) se manda como texto. Los logs van en JSON con el esquema de [ADR-0023](ADR-0023-formato-comun-de-logs.md) (`"service":"alertas"`), sin la URL del webhook.
 - **Excepción de Semgrep:** la regla `dynamic-urllib-use-detected` avisa que `urllib` con una URL variable podría abrir `file://`. Se mitiga validando que la URL sea `https` y de `discord.com` o `discordapp.com` antes de usarla (`validar_url`, con pruebas), y se suprime con `nosemgrep` en esa línea, con referencia a este ADR. Es un insumo para S4-16.
 
 ## Alternativas consideradas
@@ -55,4 +55,4 @@ CloudWatch Alarm → SNS → Lambda (lambda/alertas/) → webhook de Discord
 
 ## Uso de IA
 
-La comparación de destinos, el código, las pruebas y la redacción de este ADR se hicieron con apoyo de Claude (Anthropic). El destino (Discord) lo eligió el equipo. Cont./Obs. creó el servidor y el webhook y probó todo en local: las 6 pruebas con `python:3.12-slim`; la invocación de punta a punta con la imagen oficial de Lambda y el webhook real (mensaje rojo y verde en `#alertas`, `"status": 204` en los logs, sin la URL); y Semgrep con `p/default`, con 0 hallazgos. El hallazgo `dynamic-urllib-use-detected` se reprodujo con `--disable-nosem`, se mitigó con `validar_url` y se registró como excepción justificada en este ADR.
+La comparación de destinos, el código, las pruebas y la redacción de este ADR se hicieron con apoyo de Claude (Anthropic). El destino (Discord) lo eligió el equipo. Cont./Obs. creó el servidor y el webhook y probó todo en local: las 9 pruebas con `python:3.12-slim`; la invocación de punta a punta con la imagen oficial de Lambda y el webhook real (mensaje rojo y verde en `#alertas`, `"status": 204` en los logs, sin la URL); y Semgrep con `p/default`, con 0 hallazgos. El hallazgo `dynamic-urllib-use-detected` se reprodujo con `--disable-nosem`, se mitigó con `validar_url` y se registró como excepción justificada en este ADR.

@@ -7,7 +7,7 @@ CloudWatch Alarm  →  SNS (tema)  →  Lambda (este código)  →  webhook de D
    detecta            reparte        formatea                  quién lo lee
 ```
 
-La decisión y sus alternativas están en [ADR-0028](../../docs/adr/ADR-0028-lambda-de-alertas-a-discord.md).
+La decisión y sus alternativas están en [ADR-0031](../../docs/adr/ADR-0031-lambda-de-alertas-a-discord.md).
 
 ## Archivos
 
