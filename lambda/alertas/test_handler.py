@@ -1,9 +1,12 @@
 """Pruebas del formateo, sin red ni AWS: python -m unittest -v"""
 
+import io
 import json
 import os
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 import handler
 
@@ -62,6 +65,34 @@ class TestValidarUrl(unittest.TestCase):
                     "https://evil.example.com/api/webhooks/1/a"):
             with self.assertRaises(ValueError):
                 handler.validar_url(url)
+
+
+def evento_con(mensaje):
+    return {"Records": [{"Sns": {"Message": mensaje}}]}
+
+
+def error_http(status):
+    return urllib.error.HTTPError("https://discord.com", status, "error", {}, io.BytesIO())
+
+
+class TestLambdaHandler(unittest.TestCase):
+    """Se reemplaza el envio a Discord por un mock: no hay red."""
+
+    def test_json_que_no_es_objeto_se_manda_como_texto(self):
+        for mensaje in ("123", "[1, 2]", '"hola"', "texto suelto"):
+            with mock.patch.object(handler, "enviar_a_discord", return_value=204) as enviar:
+                self.assertEqual(handler.lambda_handler(evento_con(mensaje), None), {"enviados": 1})
+                self.assertEqual(enviar.call_args.args[0]["content"], mensaje)
+
+    def test_4xx_no_se_reintenta(self):
+        with mock.patch.object(handler, "enviar_a_discord", side_effect=error_http(404)):
+            self.assertEqual(handler.lambda_handler(evento_con("prueba"), None), {"enviados": 0})
+
+    def test_5xx_y_429_se_reintentan(self):
+        for status in (429, 500, 503):
+            with mock.patch.object(handler, "enviar_a_discord", side_effect=error_http(status)):
+                with self.assertRaises(urllib.error.HTTPError):
+                    handler.lambda_handler(evento_con("prueba"), None)
 
 
 if __name__ == "__main__":

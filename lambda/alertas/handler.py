@@ -161,10 +161,17 @@ def enviar_a_discord(payload):
         headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
         method="POST",
     )
-    # La URL ya paso por validar_url (solo https y hosts de Discord): ver ADR-0028
+    # La URL ya paso por validar_url (solo https y hosts de Discord): ver ADR-0031
     # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     with urllib.request.urlopen(pedido, timeout=5) as respuesta:
         return respuesta.status
+
+
+# Codigos de Discord en los que vale la pena reintentar: limite de envios (429)
+# y errores del propio Discord (5xx). Un 4xx (por ejemplo 404 si se borro el
+# webhook) no se arregla reintentando.
+def es_reintentable(status):
+    return status == 429 or status >= 500
 
 
 def lambda_handler(event, context):
@@ -174,18 +181,27 @@ def lambda_handler(event, context):
         mensaje = registro.get("Sns", {}).get("Message", "")
         try:
             alarma = json.loads(mensaje)
-            payload = armar_mensaje(alarma) if "AlarmName" in alarma else armar_mensaje_texto(mensaje)
-            nombre = alarma.get("AlarmName", "-") if isinstance(alarma, dict) else "-"
-        except (json.JSONDecodeError, AttributeError):
+        except json.JSONDecodeError:
+            alarma = None
+
+        # Solo es una alarma si el JSON es un objeto con AlarmName; cualquier
+        # otra cosa (texto, un numero, una lista) se manda como texto.
+        if isinstance(alarma, dict) and "AlarmName" in alarma:
+            payload = armar_mensaje(alarma)
+            nombre = alarma["AlarmName"]
+        else:
             payload = armar_mensaje_texto(mensaje)
             nombre = "-"
 
         try:
             status = enviar_a_discord(payload)
         except urllib.error.HTTPError as e:
-            # Se relanza para que Lambda reintente (SNS invoca en forma asincrona)
-            log("ERROR", "Discord rechazo el mensaje", alarm=nombre, status=e.code)
-            raise
+            if es_reintentable(e.code):
+                # Se relanza para que Lambda reintente (SNS invoca en forma asincrona)
+                log("ERROR", "Discord no esta disponible, se reintenta", alarm=nombre, status=e.code)
+                raise
+            log("ERROR", "Discord rechazo el mensaje, no se reintenta", alarm=nombre, status=e.code)
+            continue
         except urllib.error.URLError as e:
             log("ERROR", "No se pudo conectar con Discord", alarm=nombre, error=str(e.reason))
             raise
