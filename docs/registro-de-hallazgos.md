@@ -41,6 +41,7 @@ Resultado: escaneo de todo el historial en `main` (103 commits), **0 hallazgos**
 | `aws-secretsmanager-secret-unencrypted` (1) | `infra/modules/secrets/main.tf` | **Excepción:** Secrets Manager siempre cifra, con la clave administrada `aws/secretsmanager`; una clave propia suma costo y permisos sin que la pida la letra | [ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md), PR [#126](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/126) |
 | `aws-elb-access-logs-not-enabled` (1) | `infra/modules/alb/main.tf` | **Excepción:** el ALB no guarda access logs: necesitan un bucket S3 propio con una policy para el servicio de ELB, fuera del alcance de S3-05. Queda como pendiente opcional | [ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md), PR [#139](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/139) |
 | `insecure-load-balancer-tls-version` (1) | `infra/modules/alb/main.tf` | **Excepción:** el listener del ALB es solo HTTP: sin dominio propio no hay certificado de ACM para HTTPS | [ADR-0011](adr/ADR-0011-security-groups.md), [ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md), PR [#139](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/139) |
+| `dynamic-urllib-use-detected` (1) | `lambda/alertas/handler.py` | **Excepción:** `urllib` con una URL variable podría abrir `file://`. La URL sale de Secrets Manager (no del usuario) y `validar_url` solo acepta `https` de `discord.com` o `discordapp.com`, con pruebas. Con `--disable-nosem` el hallazgo reaparece, así que la supresión es necesaria | [ADR-0031](adr/ADR-0031-lambda-de-alertas-a-discord.md), PR [#136](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/136) |
 
 ### 2.3 Trivy, dependencias (modo `fs`)
 
@@ -77,6 +78,7 @@ Primer análisis de `main`: **44 issues**.
 | `parseInt` / `isNaN` globales (ui y admin) | 5 | **Remediado:** `Number.parseInt` / `Number.isNaN` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
 | Contexto nuevo en lugar del existente (catalog) | 1 | **Remediado:** `context.WithTimeout(ctx, ...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
 | Promesa sin manejar en el arranque (checkout) | 1 | **Remediado:** `bootstrap().catch(...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
+| Llamada a Secrets Manager sin timeout explícito en la Lambda de alertas (`python:S7618`) | 1 | **Remediado:** `connect_timeout` y `read_timeout` de 2 s, máximo 2 intentos | PR [#136](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/136) |
 | URLs `http://` internas (ui) | 4 | **Excepción:** el tráfico entre servicios va sin cifrar, dentro de la red privada (subredes privadas y security groups); en AWS la URL se define por variable de entorno | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
 | Dependencias de cart sin lock de versiones | 1 | **Excepción:** pendiente del ADR-0025 (fijar las indirectas); el escaneo de la imagen las cubre | Comentario en SonarQube Cloud, [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
 | Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta la seguridad (SonarQube lo clasifica como confiabilidad, severidad media); recomendación en el informe (S4-15) | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
@@ -97,6 +99,7 @@ Todo lo que hoy se suprime o se acepta, en un solo lugar. Cada excepción está 
 | `nosemgrep` de log groups sin KMS propia (2) | `infra/modules/logs/main.tf`, `infra/modules/rds/main.tf` | Cifrado con la clave administrada por AWS ([ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md)) | Mientras no se exija KMS propia |
 | `nosemgrep` de secreto sin KMS propia (1) | `infra/modules/secrets/main.tf` | Cifrado con `aws/secretsmanager` ([ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)) | Mientras no se exija KMS propia |
 | `nosemgrep` del ALB (2): sin access logs y listener HTTP | `infra/modules/alb/main.tf` | Sin bucket para los logs y sin dominio para HTTPS ([ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md)) | Access logs: pendiente opcional. HTTP: hasta tener dominio |
+| `nosemgrep` de `urllib` con URL variable (1) | `lambda/alertas/handler.py` | La URL del webhook sale de Secrets Manager y `validar_url` solo acepta `https` de Discord ([ADR-0031](adr/ADR-0031-lambda-de-alertas-a-discord.md)) | Mientras la Lambda use `urllib` |
 | Trivy `--ignore-unfixed` | `ci.yml` (jobs de Trivy) | Criterio "sin parche disponible" confirmado por el docente ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | Permanente |
 | Age gate de Yarn: `cross-spawn@7.1.0` preaprobado | `src/checkout/.yarnrc.yml` (`npmPreapprovedPackages`) | La versión que corrige un CVE CRITICAL tenía 2 días ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | **06/12/2026** (tarea en el tablero) |
 | 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 excepciones de `http://` interno, 1 lock de pip pendiente ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
@@ -119,5 +122,5 @@ En los dos casos falló solo el check que correspondía; el resto pasó.
 
 - Sacar la excepción de `cross-spawn` del age gate el 06/12/2026.
 - Fijar todas las dependencias de cart, incluidas las indirectas ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)).
-- Sumar los hallazgos que aparezcan en los PRs que siguen, por ejemplo la excepción de Semgrep de la Lambda de alertas (S4-08, PR [#136](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/136)) cuando se mergee.
+- Sumar los hallazgos que aparezcan en los PRs que siguen.
 - Activar los access logs del ALB en un bucket S3 y sacar su `nosemgrep` y su aceptación en SonarQube Cloud, si queda tiempo después de S3-11 ([ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md)).

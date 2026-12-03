@@ -53,6 +53,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) | Trivy para dependencias e imágenes, con umbral HIGH/CRITICAL con parche | Aceptada |
 | [ADR-0028](ADR-0028-calidad-con-sonarqube-cloud.md) | Calidad de código con SonarQube Cloud y el quality gate "Sonar way", sin cobertura | Aceptada |
 | [ADR-0029](ADR-0029-secretos-del-historial-de-git.md) | Secretos del historial: excepción documentada del commit inicial y escaneo de todo el historial | Aceptada |
+| [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada, con un punto pendiente |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
@@ -69,7 +70,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 **Se pueden decidir más adelante:**
 
 - Acceso al admin: restricción por IP o API Gateway (ADR-0011).
-- Servicio serverless y su propósito.
 - Permisos del admin sobre las tres bases (mínimo privilegio).
 - Promoción entre ambientes (GitHub Environments, aprobación manual en prod).
 - Imágenes base fijadas por digest y cómo se actualizan (ver [ADR-0020](ADR-0020-imagenes-multi-stage-minimas-no-root.md)).
