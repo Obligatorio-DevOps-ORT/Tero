@@ -54,7 +54,7 @@ module "logs" {
   source = "./modules/logs"
 
   name           = "tero-${var.env}"
-  services       = toset(local.services)
+  services       = toset(concat(local.services, ["init-db"]))
   retention_days = var.log_retention_days
 }
 
@@ -77,4 +77,100 @@ module "alb" {
   public_subnet_ids   = module.network.public_subnet_ids
   security_group_id   = module.network.alb_sg_id
   deletion_protection = var.alb_deletion_protection
+}
+
+module "ecs_iam" {
+  source = "./modules/ecs-iam"
+
+  name        = "tero-${var.env}"
+  secret_arns = compact([one(module.rds[*].master_user_secret_arn)])
+}
+
+module "ecs_iam_admin" {
+  source = "./modules/ecs-iam"
+
+  name = "tero-${var.env}-admin"
+  secret_arns = compact([
+    one(module.rds[*].master_user_secret_arn),
+    module.secrets.admin_secret_arn,
+  ])
+}
+
+data "aws_ecr_repository" "this" {
+  for_each = toset(local.services)
+
+  name = "tero-${each.key}"
+}
+
+module "catalog" {
+  source = "./modules/ecs-service"
+  count  = var.enable_rds && var.image_tag != null ? 1 : 0
+
+  name_prefix              = "tero-${var.env}"
+  service_name             = "catalog"
+  image                    = "${data.aws_ecr_repository.this["catalog"].repository_url}:${var.image_tag}"
+  readonly_root_filesystem = true
+
+  environment = {
+    GIN_MODE                            = "release"
+    RETAIL_CATALOG_PERSISTENCE_PROVIDER = "postgres"
+    RETAIL_CATALOG_PERSISTENCE_ENDPOINT = "${module.rds[0].endpoint}:${module.rds[0].port}"
+    RETAIL_CATALOG_PERSISTENCE_DB_NAME  = "catalogdb"
+    RETAIL_CATALOG_PERSISTENCE_SSLMODE  = "require"
+  }
+
+  secrets = {
+    RETAIL_CATALOG_PERSISTENCE_USER     = "${module.rds[0].master_user_secret_arn}:username::"
+    RETAIL_CATALOG_PERSISTENCE_PASSWORD = "${module.rds[0].master_user_secret_arn}:password::"
+  }
+
+  execution_role_arn            = module.ecs_iam.execution_role_arn
+  cluster_arn                   = module.ecs_cluster.cluster_arn
+  service_connect_namespace_arn = module.ecs_cluster.service_connect_namespace_arn
+  subnet_ids                    = module.network.private_subnet_ids
+  security_group_ids            = [module.network.ecs_sg_id]
+  log_group_name                = module.logs.log_group_names["catalog"]
+  aws_region                    = var.aws_region
+}
+
+resource "aws_ecs_task_definition" "init_db" {
+  count = var.enable_rds ? 1 : 0
+
+  family                   = "tero-${var.env}-init-db"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 256
+  memory                   = 512
+  execution_role_arn       = module.ecs_iam.execution_role_arn
+
+  container_definitions = jsonencode([{
+    name      = "init-db"
+    image     = "public.ecr.aws/docker/library/postgres:16-alpine"
+    essential = true
+    command   = ["sh", "-c", "printf '%s' \"$INIT_SQL\" | psql -v ON_ERROR_STOP=1"]
+
+    environment = [
+      { name = "INIT_SQL", value = file("${path.root}/../init-db.sql") },
+      { name = "PGDATABASE", value = "orders" },
+      { name = "PGHOST", value = module.rds[0].endpoint },
+      { name = "PGPORT", value = tostring(module.rds[0].port) },
+      { name = "PGSSLMODE", value = "require" },
+    ]
+
+    secrets = [
+      { name = "PGPASSWORD", valueFrom = "${module.rds[0].master_user_secret_arn}:password::" },
+      { name = "PGUSER", valueFrom = "${module.rds[0].master_user_secret_arn}:username::" },
+    ]
+
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = module.logs.log_group_names["init-db"]
+        awslogs-region        = var.aws_region
+        awslogs-stream-prefix = "init-db"
+        mode                  = "non-blocking"
+        max-buffer-size       = "25m"
+      }
+    }
+  }])
 }
