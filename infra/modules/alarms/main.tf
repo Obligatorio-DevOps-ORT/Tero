@@ -1,5 +1,6 @@
 # Sin KMS propia: CloudWatch no puede publicar en un tema cifrado con la clave administrada por AWS (alias/aws/sns)
-# y los mensajes no llevan secretos. Ver ADR-0035
+# y los mensajes no llevan secretos. Issue terraform:S6327 aceptado en SonarQube Cloud, ver ADR-0035
+# y docs/registro-de-hallazgos.md
 resource "aws_sns_topic" "alertas" {
   name = "${var.name}-alertas"
 }
