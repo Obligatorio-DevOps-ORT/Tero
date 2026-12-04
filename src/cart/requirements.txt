@@ -1,6 +1,31 @@
+# Todas las dependencias de cart fijadas, incluidas las indirectas (ADR-0025).
+# Las versiones son las de una imagen probada con la coleccion de Postman.
+# Para actualizar una: cambiar la version, reconstruir sin cache y correr Newman.
+
+# Directas
 fastapi==0.165.0
 starlette==1.10.0
 uvicorn[standard]==0.30.6
 pydantic==2.9.2
 psycopg2-binary==2.9.9
 prometheus-fastapi-instrumentator==8.1.0
+
+# Indirectas
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+h11==0.16.0
+httptools==0.9.0
+idna==3.21
+# 1.46.0 cambio get_logger() y rompe la telemetria de fastapi 0.165.0: 500 en todo request
+opentelemetry-api==1.45.3
+prometheus_client==0.26.0
+pydantic_core==2.23.4
+python-dotenv==1.2.4
+PyYAML==6.0.4
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvloop==0.23.0
+watchfiles==1.3.0
+websockets==17.4

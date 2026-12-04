@@ -27,6 +27,6 @@ Las dos son checks obligatorios: un PR que no las pasa no se puede mergear. Las 
 
 1. **Resolver la deuda de accesibilidad** de los formularios de ui y admin: darle un `id` a cada campo y asociarlo a su `<label>` con `for`. Son 12 campos, un cambio chico y repetitivo que SonarQube Cloud marca línea por línea.
 2. **Agregar tests unitarios** a los servicios con más lógica (checkout y orders) y medir la cobertura en el pipeline. Con eso se puede quitar `sonar.coverage.exclusions` y sumar la condición de cobertura al quality gate.
-3. **Fijar todas las dependencias de cart**, incluidas las indirectas (por ejemplo, con `pip-compile`), para que el build sea reproducible y el análisis de dependencias vea todo.
+3. ~~**Fijar todas las dependencias de cart**~~: hecho el 04/12/2026. El incidente de ese día (una dependencia indirecta nueva dejó cart caído en dev) mostró por qué hacía falta.
 4. **Revisar periódicamente las excepciones vigentes** del registro de hallazgos, en particular las de claves KMS si la auditoría pasa a exigir claves propias.
 5. **Reemplazar el `SONAR_TOKEN` personal** por un token de la organización, para que el análisis no dependa de la cuenta de un integrante.

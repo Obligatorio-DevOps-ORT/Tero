@@ -80,7 +80,7 @@ Primer análisis de `main`: **44 issues**.
 | Promesa sin manejar en el arranque (checkout) | 1 | **Remediado:** `bootstrap().catch(...)` | PR [#127](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/127) |
 | Llamada a Secrets Manager sin timeout explícito en la Lambda de alertas (`python:S7618`) | 1 | **Remediado:** `connect_timeout` y `read_timeout` de 2 s, máximo 2 intentos | PR [#136](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/136) |
 | URLs `http://` internas (ui) | 4 | **Excepción:** el tráfico entre servicios va sin cifrar, dentro de la red privada (subredes privadas y security groups); en AWS la URL se define por variable de entorno | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
-| Dependencias de cart sin lock de versiones | 1 | **Excepción:** pendiente del ADR-0025 (fijar las indirectas); el escaneo de la imagen las cubre | Comentario en SonarQube Cloud, [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
+| Dependencias de cart sin lock de versiones | 1 | **Remediado (04/12/2026):** `requirements.txt` fija todas las dependencias, incluidas las indirectas. Sin el lock, `opentelemetry-api` 1.46.0 entró sola en un build y rompió cart en dev | [ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md) |
 | Accesibilidad de formularios (ui y admin) | 24 | **Aceptado como deuda técnica:** no afecta la seguridad (SonarQube lo clasifica como confiabilidad, severidad media); recomendación en el informe (S4-15) | Comentario en SonarQube Cloud, [ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md) |
 | ALB sin `access_logs` (`terraform:S6258`) y listener HTTP en texto plano (`terraform:S5332`) | 2 | **Excepción:** los mismos dos hallazgos que Semgrep en el ALB (ver 2.2) | Comentario en SonarQube Cloud, [ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md), PR [#139](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/139) |
 
@@ -121,6 +121,5 @@ En los dos casos falló solo el check que correspondía; el resto pasó.
 ## 5. Pendientes
 
 - Sacar la excepción de `cross-spawn` del age gate el 06/12/2026.
-- Fijar todas las dependencias de cart, incluidas las indirectas ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)).
 - Sumar los hallazgos que aparezcan en los PRs que siguen.
 - Activar los access logs del ALB en un bucket S3 y sacar su `nosemgrep` y su aceptación en SonarQube Cloud, si queda tiempo después de S3-11 ([ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md)).
