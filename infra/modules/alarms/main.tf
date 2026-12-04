@@ -1,5 +1,5 @@
 # Sin KMS propia: CloudWatch no puede publicar en un tema cifrado con la clave administrada por AWS (alias/aws/sns)
-# y los mensajes no llevan secretos. Ver ADR-0034
+# y los mensajes no llevan secretos. Ver ADR-0035
 resource "aws_sns_topic" "alertas" {
   name = "${var.name}-alertas"
 }
