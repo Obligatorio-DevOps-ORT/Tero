@@ -82,3 +82,8 @@ output "init_db_run_command" {
   description = "Comando para correr init-db.sql una vez en el ambiente (null si enable_rds es false). Requiere el NAT prendido"
   value       = var.enable_rds ? "aws ecs run-task --region ${var.aws_region} --cluster ${module.ecs_cluster.cluster_name} --task-definition ${aws_ecs_task_definition.init_db[0].family} --network-configuration 'awsvpcConfiguration={subnets=[${join(",", module.network.private_subnet_ids)}],securityGroups=[${module.network.ecs_sg_id}],assignPublicIp=DISABLED}' --query 'tasks[0].taskArn' --output text" : null
 }
+
+output "alertas_sns_topic_arn" {
+  description = "ARN del tema SNS de las alarmas, para suscribir la Lambda de alertas (S4-09)"
+  value       = module.alarms.sns_topic_arn
+}
