@@ -94,3 +94,9 @@ variable "alb_deletion_protection" {
   type        = bool
   default     = false
 }
+
+variable "image_tag" {
+  description = "Tag de las imagenes de ECR que despliegan los services: el SHA del commit en main (S3-07). null = no se crean los services"
+  type        = string
+  default     = null
+}

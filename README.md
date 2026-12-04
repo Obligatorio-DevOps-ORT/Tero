@@ -342,6 +342,7 @@ Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `AD
 | `RETAIL_CATALOG_PERSISTENCE_DB_NAME` | `catalogdb` |
 | `RETAIL_CATALOG_PERSISTENCE_USER` | `retail_user` |
 | `RETAIL_CATALOG_PERSISTENCE_PASSWORD` | `${DB_PASSWORD}` |
+| `RETAIL_CATALOG_PERSISTENCE_SSLMODE` | no se define (por defecto `disable`; en ECS, `require`) |
 
 #### carts
 | Variable | Valor en docker-compose.yml |
