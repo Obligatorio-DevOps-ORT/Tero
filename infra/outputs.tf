@@ -72,3 +72,8 @@ output "alb_url" {
   description = "URL publica del ambiente: la tienda en esta URL y admin en <url>/admin"
   value       = "http://${module.alb.dns_name}"
 }
+
+output "alertas_sns_topic_arn" {
+  description = "ARN del tema SNS de las alarmas, para suscribir la Lambda de alertas (S4-09)"
+  value       = module.alarms.sns_topic_arn
+}
