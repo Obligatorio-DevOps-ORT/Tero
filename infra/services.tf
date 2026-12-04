@@ -103,8 +103,8 @@ module "orders" {
 }
 
 module "checkout" {
-  source     = "./modules/ecs-service"
-  count      = var.enable_rds && var.enable_redis && var.image_tag != null ? 1 : 0
+  source = "./modules/ecs-service"
+  count  = var.enable_rds && var.enable_redis && var.image_tag != null ? 1 : 0
   # checkout llama a orders por Service Connect: orders se crea primero, porque una
   # task solo resuelve los endpoints que existían cuando arrancó
   depends_on = [module.orders]
@@ -130,8 +130,8 @@ module "checkout" {
 }
 
 module "ui" {
-  source     = "./modules/ecs-service"
-  count      = var.enable_rds && var.image_tag != null ? 1 : 0
+  source = "./modules/ecs-service"
+  count  = var.enable_rds && var.image_tag != null ? 1 : 0
   # ui llama a los otros 4 por Service Connect: se crea al final, porque una task solo
   # resuelve los endpoints que existían cuando arrancó (los clientes después de los servidores)
   depends_on = [module.catalog, module.cart, module.orders, module.checkout]
