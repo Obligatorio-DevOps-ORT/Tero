@@ -354,6 +354,7 @@ Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `AD
 | `CART_POSTGRES_USER` | `retail_user` |
 | `CART_POSTGRES_PASSWORD` | `${DB_PASSWORD}` |
 | `PORT` | `8080` |
+| `PGSSLMODE` | no se define (en ECS, `require`) |
 
 #### orders
 | Variable | Valor en docker-compose.yml |
@@ -390,6 +391,7 @@ Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `AD
 | `ADMIN_USERNAME` | `${ADMIN_USERNAME}` |
 | `ADMIN_PASSWORD` | `${ADMIN_PASSWORD}` |
 | `ADMIN_JWT_SECRET` | `${ADMIN_JWT_SECRET}` |
+| `PGSSLMODE` | no se define (en ECS, `no-verify`: `pg` valida el certificado con `require`) |
 
 Los nombres `db`, `redis`, `catalog`, etc. son los nombres de los servicios en `docker-compose.yml`: dentro de la red de Compose cada contenedor encuentra a los otros por ese nombre. En AWS estos valores los van a definir las task definitions de ECS (ver la sección de despliegue).
 
