@@ -179,6 +179,8 @@ jobs:
       - name: Plan de ${{ matrix.ambiente }}
         env:
           AMBIENTE: ${{ matrix.ambiente }}
+          # La imagen que está desplegada: el último commit de main (ADR-0034)
+          IMAGE_TAG: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$AMBIENTE" = "global" ]; then
             cd infra/global
@@ -188,5 +190,72 @@ jobs:
             cd infra
             terraform init -input=false
             terraform workspace select "$AMBIENTE"
-            terraform plan -input=false -lock=false -var-file="envs/$AMBIENTE.tfvars"
+            terraform plan -input=false -lock=false -var-file="envs/$AMBIENTE.tfvars" -var image_tag="$IMAGE_TAG"
           fi
+
+  deploy-dev:
+    name: Despliegue a dev
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [gitleaks, semgrep, sonarqube, trivy, build, terraform]
+    runs-on: ubuntu-latest
+    environment: dev
+    # Un solo apply a la vez sobre el estado de dev: si llegan dos merges seguidos, el segundo espera
+    concurrency:
+      group: terraform-dev
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - name: Bajar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+
+      - name: Configurar credenciales de AWS
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # La imagen de cada service es la del commit que se acaba de publicar en ECR (ADR-0019)
+      - name: Aplicar la infraestructura de dev con la imagen nueva
+        run: |
+          terraform init -input=false
+          terraform workspace select dev
+          terraform apply -input=false -auto-approve \
+            -var-file=envs/dev.tfvars -var image_tag=${{ github.sha }}
+
+      # services-stable no alcanza: si la imagen nueva no arranca, el circuit breaker
+      # vuelve a la anterior y el service queda "estable" con la version vieja.
+      # Por eso, ademas, se verifica que cada service corra la imagen de este commit.
+      - name: Verificar que los services corran la imagen nueva
+        run: |
+          CLUSTER=$(terraform output -raw ecs_cluster_name)
+          SERVICIOS=$(aws ecs list-services --cluster "$CLUSTER" --query 'serviceArns[]' --output text)
+          if [ -z "$SERVICIOS" ]; then
+            echo "No hay services en $CLUSTER"
+            exit 0
+          fi
+
+          aws ecs wait services-stable --cluster "$CLUSTER" --services $SERVICIOS
+
+          FALLO=0
+          for SERVICIO in $SERVICIOS; do
+            TD=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICIO" \
+              --query 'services[0].taskDefinition' --output text)
+            IMG=$(aws ecs describe-task-definition --task-definition "$TD" \
+              --query 'taskDefinition.containerDefinitions[0].image' --output text)
+            if [[ "$IMG" == *":$GITHUB_SHA" ]]; then
+              echo "OK: ${SERVICIO##*/} corre $IMG"
+            else
+              echo "::error::${SERVICIO##*/} hizo rollback: corre $IMG"
+              FALLO=1
+            fi
+          done
+          exit $FALLO
