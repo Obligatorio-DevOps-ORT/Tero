@@ -9,7 +9,7 @@
 
 - La letra (sección 8) pide **al menos 2 alertas** que cubran disponibilidad, rendimiento, seguridad y/o uso de recursos, **cada una con su condición de disparo** y un procedimiento básico de respuesta.
 - La Lambda de alertas de S4-08 ([ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md)) recibe las alarmas a través de **SNS** y arma el mensaje de Discord con el nombre de la alarma, su `alarm_description` (texto principal) y la dimensión `ServiceName` de la métrica (campo "Servicio").
-- Al 04/12, en ECS solo existe **catalog**, y solo cuando hay `image_tag` ([ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md)). Los otros 5 servicios llegan con S3-11.
+- Con S3-11 (#144, [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md)) los 6 servicios corren en ECS en dev, cada uno solo cuando hay `image_tag` ([ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md)). Desde el #142 ([ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)), cada merge a `main` aplica dev automáticamente: las alarmas se crean con el merge de este PR.
 - Container Insights estaba activado **solo en prod** ([ADR-0018](ADR-0018-container-insights.md)), pero prod no está desplegado: **dev** es el ambiente de la entrega y de la defensa.
 - Hay un solo ALB por ambiente, con ui y admin detrás ([ADR-0032](ADR-0032-alb-con-ruteo-por-path.md)).
 
@@ -26,7 +26,7 @@ Un módulo nuevo, `infra/modules/alarms`, con:
 | Métrica | `ECS/ContainerInsights` · `RunningTaskCount` (dimensiones `ClusterName`, `ServiceName`) | Mide exactamente la condición: cuántas tareas corren |
 | Condición | Mínimo < 1 durante 2 períodos de 60 s | Dos minutos evitan avisos por un hueco de un solo dato |
 | Sin datos | `breaching` (cuenta como alarma) | Un servicio sin tareas **deja de publicar** la métrica en vez de publicar 0 |
-| Servicios | Solo los desplegados: desde el root, `toset(module.catalog[*].service_name)` | Una alarma de un servicio que no existe queda en ALARM para siempre y llena Discord |
+| Servicios | Los 6 de `infra/services.tf`: `toset(concat(module.catalog[*].service_name, …, module.admin[*].service_name))` | Con `[*]`, un service que no se crea da una lista vacía: una alarma de un servicio que no existe quedaría en ALARM para siempre y llenaría Discord |
 | Se crea si | `enable_container_insights = true` | Sin Container Insights la métrica no existe |
 
 **3. Alarma `tero-<env>-alb-5xx` (errores)**
@@ -77,7 +77,7 @@ Un módulo nuevo, `infra/modules/alarms`, con:
 
 ## Consecuencias
 
-- **Lo bueno:** las dos alarmas cubren disponibilidad y errores, se prueban solas (el tema lo crea este módulo) y desbloquean S4-09. El mismo Container Insights sirve para S4-05 y S4-06.
+- **Lo bueno:** las dos alarmas cubren disponibilidad y errores, se prueban solas (el tema lo crea este módulo) y desbloquean S4-09. El mismo Container Insights sirve para S4-05 y S4-06.  Además, puede detectar un riesgo que acepta el [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md): un servicio sin target group que se reinicia en loop pasa `services-stable`, pero queda momentos con 0 tareas, y el mínimo por minuto de `RunningTaskCount` lo ve.
 - **Lo que aceptamos:**
   - **Costo de Container Insights en dev:** como techo, unos US$ 1,60 por día con los 6 servicios (163 métricas × US$ 0,30 por mes, prorrateado por hora). Solo se cobra mientras hay tareas mandando datos.
   - **Dos alarmas por un mismo incidente:** si ui o admin se quedan sin tareas, saltan `<servicio>-sin-tareas` y `alb-5xx`. El procedimiento de S4-13 indica empezar por la de "sin tareas".
@@ -86,7 +86,7 @@ Un módulo nuevo, `infra/modules/alarms`, con:
   - **Umbrales pensados para el tráfico de dev.** Con tráfico real habría que revisarlos.
 - **Qué haría cambiar esta decisión:** tráfico real en prod (pasar a porcentaje de 5xx), la exigencia de cifrar todo con KMS propia, o pasar a otra solución de métricas (Prometheus y Grafana).
 - **Pendientes:**
-  - S3-11: sumar los otros 5 servicios a la lista de `services` (hay un comentario en `infra/main.tf`).
+  - Si se agrega un servicio nuevo en `infra/services.tf`, sumarlo a la lista de `services` del módulo `alarms` (`infra/main.tf`).
   - S4-09: suscribir la Lambda al tema.
   - S4-13: un procedimiento de respuesta por alarma (`RUNBOOK_URL` de la Lambda).
   - S5-02: disparar una alarma con `aws cloudwatch set-alarm-state` y guardar la evidencia.
