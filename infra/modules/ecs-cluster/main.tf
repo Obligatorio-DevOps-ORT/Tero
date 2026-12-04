@@ -16,18 +16,24 @@ resource "aws_ecs_cluster" "this" {
   }
 }
 
+locals {
+  default_capacity_provider_strategy = [
+    { capacity_provider = "FARGATE", base = var.fargate_base, weight = 0 },
+    { capacity_provider = "FARGATE_SPOT", base = 0, weight = 1 },
+  ]
+}
+
 resource "aws_ecs_cluster_capacity_providers" "this" {
   cluster_name       = aws_ecs_cluster.this.name
   capacity_providers = ["FARGATE", "FARGATE_SPOT"]
 
-  default_capacity_provider_strategy {
-    capacity_provider = "FARGATE"
-    base              = var.fargate_base
-    weight            = 0
-  }
+  dynamic "default_capacity_provider_strategy" {
+    for_each = local.default_capacity_provider_strategy
 
-  default_capacity_provider_strategy {
-    capacity_provider = "FARGATE_SPOT"
-    weight            = 1
+    content {
+      capacity_provider = default_capacity_provider_strategy.value.capacity_provider
+      base              = default_capacity_provider_strategy.value.base
+      weight            = default_capacity_provider_strategy.value.weight
+    }
   }
 }

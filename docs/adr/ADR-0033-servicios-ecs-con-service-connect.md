@@ -28,7 +28,7 @@
    - **`environment` y `secrets` ordenados por nombre** antes del `jsonencode`, para que el JSON sea estable y un `plan` no cree revisiones nuevas sin cambios;
    - **`logConfiguration`** con `awslogs`, el log group del módulo `logs`, `awslogs-stream-prefix` = nombre del servicio, `mode = non-blocking` y `max-buffer-size = 25m`, como define el [ADR-0024](ADR-0024-logs-en-cloudwatch.md);
    - **circuit breaker con rollback**: si las tasks nuevas no arrancan, ECS corta el deploy y vuelve a la última revisión que funcionaba;
-   - **sin `capacity_provider_strategy`**: el service hereda la estrategia del cluster ([ADR-0017](ADR-0017-capacity-providers.md));
+   - ~~**sin `capacity_provider_strategy`**: el service hereda la estrategia del cluster~~: cambiado en el [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md). El service declara la misma estrategia que el cluster, porque si no el `plan` falla después del primer `apply`;
    - **`load_balancer` y `health_check_grace_period_seconds`** (60 s) solo si llega un target group, para ui y admin;
    - **`readonlyRootFilesystem`** como variable, `false` por defecto. catalog lo pone en `true`, porque es un binario Go estático que no escribe en disco. Los demás lo activan cuando se pruebe que no escriben.
 2. **Service Connect** para el descubrimiento entre servicios:
