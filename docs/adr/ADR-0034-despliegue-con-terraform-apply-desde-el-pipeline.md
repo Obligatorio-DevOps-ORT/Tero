@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-03
 - **Decisores:** @nicokuro (propuesta), acordado con @Mariocgf
-- **Tarea / PRs:** S3-09 (#43) y S3-19 (#95), PR #142. Cierra el pendiente del [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md)
+- **Tarea / PRs:** S3-09 (#43) y S3-19 (#95), PR #142. Tests funcionales: S3-16 (#50). Cierra el pendiente del [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md)
 
 ## Contexto
 
@@ -53,6 +53,15 @@ terraform apply -var-file=envs/dev.tfvars -var image_tag=$(git rev-parse origin/
 
 El mismo job, con otro workspace y la **misma** imagen: se promueve el SHA que ya pasó por dev, sin reconstruir. En prod, con la aprobación manual del environment `prod` (S4-02).
 
+### 6. Tests funcionales después del despliegue (S3-16)
+
+Después de "Despliegue a dev", el job **"Tests funcionales en dev (Newman)"** corre la colección de Postman de S3-15 contra el ALB de dev: catálogo, carrito, checkout y orden.
+
+- La URL la pasa el job de despliegue como output (`terraform output -raw alb_url`), sin volver a inicializar Terraform.
+- Newman corre con la imagen oficial fijada por digest, y el reporte JUnit queda como artifact (`reporte-newman`), incluso si los tests fallan.
+- Si un test falla, el job falla: el despliegue quedó hecho, pero el pipeline marca que dev no funciona. Es la base del gate entre ambientes (S4-03): a test y prod solo se promueve un SHA que pasó estos tests.
+- Cada corrida deja un carrito y una orden de prueba en dev, reconocibles por el prefijo `postman-` y el nombre "Prueba Postman" (`tests/postman/README.md`).
+
 ## Alternativas consideradas
 
 | Opción | A favor | En contra |
@@ -69,6 +78,7 @@ El mismo job, con otro workspace y la **misma** imagen: se promueve el SHA que y
 - Cada merge a `main` que pasa los gates queda desplegado en dev, con la imagen exacta que se escaneó.
 - Terraform y AWS siempre coinciden. Un `plan` sin cambios significa que no hay nada distinto a lo que está en `main`.
 - Un despliegue que no arranca no deja a dev roto: vuelve a la versión anterior y el job falla.
+- Cada despliegue queda probado de punta a punta: si la compra falla, el pipeline lo marca. Es lo que habría detectado solo el problema de cart del 04/12, cuando una dependencia nueva (`opentelemetry-api` 1.46.0) lo dejó devolviendo 500 sin que fallara ningún build ni análisis.
 
 **Lo que aceptamos:**
 
@@ -79,11 +89,11 @@ El mismo job, con otro workspace y la **misma** imagen: se promueve el SHA que y
 
 **Qué haría cambiar esta decisión:** que los `apply` completos se vuelvan lentos o riesgosos (se separaría el deploy de las imágenes con `ignore_changes`), o que el costo del NAT importe más que tener dev corriendo (se agregarían VPC endpoints para ECR, Secrets Manager y CloudWatch).
 - **Después de un rollback, Terraform y AWS no coinciden:** el estado tiene la task definition nueva y el service corre la anterior. El próximo `apply` vuelve a intentar desplegarla, lo que está bien si el problema ya se corrigió. (Señalado por @RominaRamon10 en la revisión.)
+- **Un service que se reinicia en loop puede pasar la verificación:** corre la imagen nueva y ECS lo ve estable entre reinicios, sobre todo si no tiene target group ni health check (le pasó a orders, ver [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md)). Lo detectan los tests funcionales del punto 6 cuando el service participa del flujo de compra. (Señalado por @Mariocgf en la revisión.)
 
 ## Pendientes
 
 - Sumar test y prod al mismo esquema (S4-04), con aprobación manual en prod.
-- Esperar a todos los services en `services-stable` cuando estén los 6 (S3-11), no solo catalog.
 - Después de la defensa: apagar el NAT de dev con un PR (`enable_nat_gateway = false`).
 
 ## Uso de IA
