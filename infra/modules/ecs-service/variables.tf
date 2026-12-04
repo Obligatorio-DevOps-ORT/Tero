@@ -113,3 +113,12 @@ variable "health_check_grace_period_seconds" {
   type        = number
   default     = 60
 }
+
+variable "capacity_provider_strategy" {
+  description = "Estrategia de capacity providers del service: la del cluster (output default_capacity_provider_strategy de ecs-cluster)"
+  type = list(object({
+    capacity_provider = string
+    base              = number
+    weight            = number
+  }))
+}

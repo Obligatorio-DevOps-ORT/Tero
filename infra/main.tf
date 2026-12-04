@@ -96,43 +96,6 @@ module "ecs_iam_admin" {
   )
 }
 
-data "aws_ecr_repository" "this" {
-  for_each = toset(local.services)
-
-  name = "tero-${each.key}"
-}
-
-module "catalog" {
-  source = "./modules/ecs-service"
-  count  = var.enable_rds && var.image_tag != null ? 1 : 0
-
-  name_prefix              = "tero-${var.env}"
-  service_name             = "catalog"
-  image                    = "${data.aws_ecr_repository.this["catalog"].repository_url}:${var.image_tag}"
-  readonly_root_filesystem = true
-
-  environment = {
-    GIN_MODE                            = "release"
-    RETAIL_CATALOG_PERSISTENCE_PROVIDER = "postgres"
-    RETAIL_CATALOG_PERSISTENCE_ENDPOINT = "${module.rds[0].endpoint}:${module.rds[0].port}"
-    RETAIL_CATALOG_PERSISTENCE_DB_NAME  = "catalogdb"
-    RETAIL_CATALOG_PERSISTENCE_SSLMODE  = "require"
-  }
-
-  secrets = {
-    RETAIL_CATALOG_PERSISTENCE_USER     = "${module.rds[0].master_user_secret_arn}:username::"
-    RETAIL_CATALOG_PERSISTENCE_PASSWORD = "${module.rds[0].master_user_secret_arn}:password::"
-  }
-
-  execution_role_arn            = module.ecs_iam.execution_role_arn
-  cluster_arn                   = module.ecs_cluster.cluster_arn
-  service_connect_namespace_arn = module.ecs_cluster.service_connect_namespace_arn
-  subnet_ids                    = module.network.private_subnet_ids
-  security_group_ids            = [module.network.ecs_sg_id]
-  log_group_name                = module.logs.log_group_names["catalog"]
-  aws_region                    = var.aws_region
-}
-
 resource "aws_ecs_task_definition" "init_db" {
   count = var.enable_rds ? 1 : 0
 

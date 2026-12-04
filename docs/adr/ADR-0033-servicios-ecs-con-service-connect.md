@@ -1,11 +1,9 @@
 # ADR-0033: Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin
 
-- **Estado:** Aceptada, con un punto pendiente
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-03
 - **Decisores:** @Mariocgf
 - **Tarea / PRs:** S3-04 (#38) y la parte de S3-03 (#37) que inyecta los secretos, PR #141. Lo usan S3-11 (#45, los otros 5 servicios) y S3-09 (#43, deploy)
-
-> **Pendiente de decisión:** quién define qué imagen corre en cada service. Hoy la define Terraform con la variable `image_tag`, y el deploy de S3-09 va a actualizar el service desde el pipeline. Si las dos cosas conviven sin acuerdo, un `apply` posterior vuelve a la imagen vieja, o **borra** el service si se corre sin `image_tag`. Lo decide quien implemente S3-09 o S3-19 (#95), antes de que el pipeline despliegue a dev. Las opciones están en "Pendientes".
 
 ## Contexto
 
@@ -28,7 +26,7 @@
    - **`environment` y `secrets` ordenados por nombre** antes del `jsonencode`, para que el JSON sea estable y un `plan` no cree revisiones nuevas sin cambios;
    - **`logConfiguration`** con `awslogs`, el log group del módulo `logs`, `awslogs-stream-prefix` = nombre del servicio, `mode = non-blocking` y `max-buffer-size = 25m`, como define el [ADR-0024](ADR-0024-logs-en-cloudwatch.md);
    - **circuit breaker con rollback**: si las tasks nuevas no arrancan, ECS corta el deploy y vuelve a la última revisión que funcionaba;
-   - **sin `capacity_provider_strategy`**: el service hereda la estrategia del cluster ([ADR-0017](ADR-0017-capacity-providers.md));
+   - ~~**sin `capacity_provider_strategy`**: el service hereda la estrategia del cluster~~: cambiado en el [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md). El service declara la misma estrategia que el cluster, porque si no el `plan` falla después del primer `apply`;
    - **`load_balancer` y `health_check_grace_period_seconds`** (60 s) solo si llega un target group, para ui y admin;
    - **`readonlyRootFilesystem`** como variable, `false` por defecto. catalog lo pone en `true`, porque es un binario Go estático que no escribe en disco. Los demás lo activan cuando se pruebe que no escriben.
 2. **Service Connect** para el descubrimiento entre servicios:
@@ -111,7 +109,7 @@
   - que se exija validar el certificado: `verify-full` con el bundle de CA de AWS en la imagen;
   - pasar a `LabRole`: se reemplazan `module.ecs_iam.execution_role_arn` y `module.ecs_iam_admin.execution_role_arn` por el ARN de `LabRole`, sin tocar el módulo `ecs-service`.
 - **Pendientes:**
-  - **quién define la imagen** (el recuadro de arriba). Opciones: que el pipeline le pase `image_tag` al `terraform apply` (S3-19), o que el service ignore los cambios de `task_definition` (`lifecycle { ignore_changes }`) y el deploy de S3-09 cree las revisiones;
+   - ~~**quién define la imagen**~~: resuelto en el [ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md). El pipeline corre `terraform apply -var image_tag=<SHA>`, y todo `apply` manual tiene que pasar el tag;
   - después del merge: `apply` de catalog en dev con el SHA del merge, y la verificación de logs del hito S3-10 (#44): Logs Insights, requests y captura;
   - verificar en ese `apply` que un segundo `plan` no proponga reemplazar el service por la estrategia de capacity providers heredada;
   - en S3-11: admin (Node) probablemente necesite el mismo ajuste de SSL que catalog; admin usa `module.ecs_iam_admin.execution_role_arn` y el resto `module.ecs_iam`; cart usa `discovery_name = "carts"`; ui y admin se enganchan a los target groups; `readonly_root_filesystem` se prueba en cada uno;

@@ -163,11 +163,12 @@ func buildDSN() string {
 		port = endpoint[idx+1:]
 	}
 	return fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		host, port,
 		getEnv("RETAIL_ORDERS_PERSISTENCE_USERNAME", "retail_user"),
 		os.Getenv("RETAIL_ORDERS_PERSISTENCE_PASSWORD"),
 		getEnv("RETAIL_ORDERS_PERSISTENCE_NAME", "orders"),
+		getEnv("RETAIL_ORDERS_PERSISTENCE_SSLMODE", "disable"),
 	)
 }
 
