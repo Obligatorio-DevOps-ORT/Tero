@@ -39,7 +39,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
 | [ADR-0030](ADR-0030-redis-en-elasticache.md) | Redis en ElastiCache, un replication group de un nodo, cifrado y apagado por defecto | Aceptada |
 | [ADR-0032](ADR-0032-alb-con-ruteo-por-path.md) | Un ALB por ambiente, con admin ruteado por path en el mismo listener | Aceptada |
-| [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) | Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin | Aceptada, con un punto pendiente |
+| [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) | Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
@@ -55,6 +55,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0028](ADR-0028-calidad-con-sonarqube-cloud.md) | Calidad de código con SonarQube Cloud y el quality gate "Sonar way", sin cobertura | Aceptada |
 | [ADR-0029](ADR-0029-secretos-del-historial-de-git.md) | Secretos del historial: excepción documentada del commit inicial y escaneo de todo el historial | Aceptada |
 | [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada, con un punto pendiente |
+| [ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md) | Despliegue a dev con `terraform apply` desde el pipeline y la imagen del commit | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
@@ -63,7 +64,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 - Convenciones de ramas (ADR-0003).
 - Retención de imágenes en ECR (ADR-0013).
 - Acceso del equipo a la consola de AWS (ADR-0014).
-- Quién define la imagen que corre en cada service: Terraform o el pipeline de deploy (ADR-0033).
 
 **Se pueden decidir más adelante:**
 

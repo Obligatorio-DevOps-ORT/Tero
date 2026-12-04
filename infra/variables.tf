@@ -96,7 +96,7 @@ variable "alb_deletion_protection" {
 }
 
 variable "image_tag" {
-  description = "Tag de las imagenes de ECR que despliegan los services: el SHA del commit en main (S3-07). null = no se crean los services"
+  description = "Tag de las imagenes de ECR que despliegan los services: el SHA del commit en main (S3-07). null = no se crean, y si ya existian SE BORRAN: todo apply manual tiene que pasar -var image_tag (ADR-0034)"
   type        = string
   default     = null
 }
