@@ -179,7 +179,9 @@ module "alarms" {
   source = "./modules/alarms"
 
   name              = "tero-${var.env}"
-  services          = toset(local.services)
+  # Solo los servicios que existen en ECS: una alarma de un servicio no desplegado queda en ALARM para siempre.
+  # En S3-11, sumar los otros 5 (por ejemplo concat(module.catalog[*].service_name, module.cart[*].service_name, ...))
+  services          = toset(module.catalog[*].service_name)
   cluster_name      = module.ecs_cluster.cluster_name
   alb_arn_suffix    = module.alb.arn_suffix
   enable_sin_tareas = var.enable_container_insights
