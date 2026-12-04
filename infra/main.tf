@@ -142,9 +142,16 @@ module "alarms" {
   source = "./modules/alarms"
 
   name = "tero-${var.env}"
-  # Solo los servicios que existen en ECS: una alarma de un servicio no desplegado queda en ALARM para siempre.
-  # En S3-11, sumar los otros 5 (por ejemplo concat(module.catalog[*].service_name, module.cart[*].service_name, ...))
-  services          = toset(module.catalog[*].service_name)
+  # Los 6 services de infra/services.tf. Con [*], un service que no se crea (count = 0, por ejemplo sin image_tag)
+  # da una lista vacia y no tiene alarma. Si se agrega un service nuevo, sumarlo aca
+  services = toset(concat(
+    module.catalog[*].service_name,
+    module.cart[*].service_name,
+    module.orders[*].service_name,
+    module.checkout[*].service_name,
+    module.ui[*].service_name,
+    module.admin[*].service_name,
+  ))
   cluster_name      = module.ecs_cluster.cluster_name
   alb_arn_suffix    = module.alb.arn_suffix
   enable_sin_tareas = var.enable_container_insights
