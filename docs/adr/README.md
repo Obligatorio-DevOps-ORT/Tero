@@ -40,6 +40,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0030](ADR-0030-redis-en-elasticache.md) | Redis en ElastiCache, un replication group de un nodo, cifrado y apagado por defecto | Aceptada |
 | [ADR-0032](ADR-0032-alb-con-ruteo-por-path.md) | Un ALB por ambiente, con admin ruteado por path en el mismo listener | Aceptada |
 | [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) | Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin | Aceptada |
+| [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md) | Los otros 5 servicios en ECS: SSL según el driver, estrategia de capacity providers declarada y clientes de Service Connect después de los servidores | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
