@@ -231,8 +231,31 @@ jobs:
           terraform apply -input=false -auto-approve \
             -var-file=envs/dev.tfvars -var image_tag=${{ github.sha }}
 
-      - name: Esperar a que catalog quede estable
+      # services-stable no alcanza: si la imagen nueva no arranca, el circuit breaker
+      # vuelve a la anterior y el service queda "estable" con la version vieja.
+      # Por eso, ademas, se verifica que cada service corra la imagen de este commit.
+      - name: Verificar que los services corran la imagen nueva
         run: |
           CLUSTER=$(terraform output -raw ecs_cluster_name)
-          SERVICIO=$(terraform output -raw catalog_service_name)
-          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICIO"
+          SERVICIOS=$(aws ecs list-services --cluster "$CLUSTER" --query 'serviceArns[]' --output text)
+          if [ -z "$SERVICIOS" ]; then
+            echo "No hay services en $CLUSTER"
+            exit 0
+          fi
+
+          aws ecs wait services-stable --cluster "$CLUSTER" --services $SERVICIOS
+
+          FALLO=0
+          for SERVICIO in $SERVICIOS; do
+            TD=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICIO" \
+              --query 'services[0].taskDefinition' --output text)
+            IMG=$(aws ecs describe-task-definition --task-definition "$TD" \
+              --query 'taskDefinition.containerDefinitions[0].image' --output text)
+            if [[ "$IMG" == *":$GITHUB_SHA" ]]; then
+              echo "OK: ${SERVICIO##*/} corre $IMG"
+            else
+              echo "::error::${SERVICIO##*/} hizo rollback: corre $IMG"
+              FALLO=1
+            fi
+          done
+          exit $FALLO

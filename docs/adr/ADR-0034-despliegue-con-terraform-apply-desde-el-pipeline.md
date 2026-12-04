@@ -28,7 +28,7 @@
   terraform apply -auto-approve -var-file=envs/dev.tfvars -var image_tag=<SHA del commit>
   aws ecs wait services-stable --cluster <cluster> --services <service>
   ```
-- El último paso espera hasta 10 minutos a que la task nueva quede corriendo y sana. Si no arranca, el circuit breaker del service vuelve a la versión anterior ([ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md)) y el job falla: el despliegue fallido queda visible en Actions.
+- El último paso espera hasta 10 minutos a que todos los services del cluster queden estables, y después **verifica que cada uno corra la imagen de este commit**. `services-stable` solo no alcanza: si la imagen nueva no arranca, el circuit breaker vuelve a la anterior ([ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md)) y el service queda "estable" con la versión vieja. En ese caso el job falla y marca qué service hizo rollback. (Señalado por @Mariocgf en la revisión.)
 - `terraform_wrapper: false` en `setup-terraform`, para que `terraform output -raw` devuelva el valor limpio.
 
 ### 2. NAT prendido en dev
@@ -78,6 +78,7 @@ El mismo job, con otro workspace y la **misma** imagen: se promueve el SHA que y
 - **`tero-ci` necesita permisos para aplicar toda la infraestructura de dev**, no solo para publicar imágenes. Ya los tiene ([ADR-0015](ADR-0015-credenciales-aws-ci.md)).
 
 **Qué haría cambiar esta decisión:** que los `apply` completos se vuelvan lentos o riesgosos (se separaría el deploy de las imágenes con `ignore_changes`), o que el costo del NAT importe más que tener dev corriendo (se agregarían VPC endpoints para ECR, Secrets Manager y CloudWatch).
+- **Después de un rollback, Terraform y AWS no coinciden:** el estado tiene la task definition nueva y el service corre la anterior. El próximo `apply` vuelve a intentar desplegarla, lo que está bien si el problema ya se corrigió. (Señalado por @RominaRamon10 en la revisión.)
 
 ## Pendientes
 
