@@ -1,0 +1,3 @@
+# init-db.sql lo lee Terraform con file() (task de init-db): con LF en todos los clones,
+# el plan da igual desde Windows y desde el CI
+*.sql text eol=lf
