@@ -178,7 +178,7 @@ resource "aws_ecs_task_definition" "init_db" {
 module "alarms" {
   source = "./modules/alarms"
 
-  name              = "tero-${var.env}"
+  name = "tero-${var.env}"
   # Solo los servicios que existen en ECS: una alarma de un servicio no desplegado queda en ALARM para siempre.
   # En S3-11, sumar los otros 5 (por ejemplo concat(module.catalog[*].service_name, module.cart[*].service_name, ...))
   services          = toset(module.catalog[*].service_name)
