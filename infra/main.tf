@@ -83,17 +83,17 @@ module "ecs_iam" {
   source = "./modules/ecs-iam"
 
   name        = "tero-${var.env}"
-  secret_arns = compact([one(module.rds[*].master_user_secret_arn)])
+  secret_arns = var.enable_rds ? [module.rds[0].master_user_secret_arn] : []
 }
 
 module "ecs_iam_admin" {
   source = "./modules/ecs-iam"
 
   name = "tero-${var.env}-admin"
-  secret_arns = compact([
-    one(module.rds[*].master_user_secret_arn),
-    module.secrets.admin_secret_arn,
-  ])
+  secret_arns = concat(
+    var.enable_rds ? [module.rds[0].master_user_secret_arn] : [],
+    [module.secrets.admin_secret_arn],
+  )
 }
 
 data "aws_ecr_repository" "this" {
