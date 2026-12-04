@@ -34,7 +34,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0015](ADR-0015-credenciales-aws-ci.md) | Credenciales del CI: un usuario IAM `tero-ci` con claves de acceso y permisos de administrador | Aceptada |
 | [ADR-0016](ADR-0016-computo-fargate.md) | Cómputo del cluster ECS con Fargate | Aceptada |
 | [ADR-0017](ADR-0017-capacity-providers.md) | Fargate Spot en dev y test; en prod, 1 task on-demand fija | Aceptada |
-| [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod | Aceptada |
+| [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod (excepción en dev hasta la defensa) | Aceptada |
 | [ADR-0026](ADR-0026-postgres-en-rds.md) | Postgres en RDS, una instancia para las tres bases, apagada por defecto | Aceptada |
 | [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
 | [ADR-0030](ADR-0030-redis-en-elasticache.md) | Redis en ElastiCache, un replication group de un nodo, cifrado y apagado por defecto | Aceptada |
@@ -55,6 +55,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0028](ADR-0028-calidad-con-sonarqube-cloud.md) | Calidad de código con SonarQube Cloud y el quality gate "Sonar way", sin cobertura | Aceptada |
 | [ADR-0029](ADR-0029-secretos-del-historial-de-git.md) | Secretos del historial: excepción documentada del commit inicial y escaneo de todo el historial | Aceptada |
 | [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada, con un punto pendiente |
+| [ADR-0035](ADR-0035-alarmas-de-cloudwatch.md) | Dos alarmas de CloudWatch (servicio sin tareas y 5xx del ALB) que avisan por un tema SNS | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
