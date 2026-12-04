@@ -363,6 +363,7 @@ Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `AD
 | `RETAIL_ORDERS_PERSISTENCE_NAME` | `orders` |
 | `RETAIL_ORDERS_PERSISTENCE_USERNAME` | `retail_user` |
 | `RETAIL_ORDERS_PERSISTENCE_PASSWORD` | `${DB_PASSWORD}` |
+| `RETAIL_ORDERS_PERSISTENCE_SSLMODE` | no se define (por defecto `disable`; en ECS, `require`) |
 
 #### checkout
 | Variable | Valor en docker-compose.yml |
