@@ -47,6 +47,19 @@ resource "aws_ecs_service" "this" {
   desired_count   = var.desired_count
   propagate_tags  = "SERVICE"
 
+  # La misma estrategia que el default del cluster. Si el service no la declara,
+  # ECS se la copia del cluster al crearlo, el refresh la lee y el plan falla:
+  # cambiar la estrategia en el lugar exige force_new_deployment.
+  dynamic "capacity_provider_strategy" {
+    for_each = var.capacity_provider_strategy
+
+    content {
+      capacity_provider = capacity_provider_strategy.value.capacity_provider
+      base              = capacity_provider_strategy.value.base
+      weight            = capacity_provider_strategy.value.weight
+    }
+  }
+
   health_check_grace_period_seconds = var.target_group_arn == null ? null : var.health_check_grace_period_seconds
 
   network_configuration {

@@ -131,6 +131,7 @@ module "catalog" {
   security_group_ids            = [module.network.ecs_sg_id]
   log_group_name                = module.logs.log_group_names["catalog"]
   aws_region                    = var.aws_region
+  capacity_provider_strategy    = module.ecs_cluster.default_capacity_provider_strategy
 }
 
 resource "aws_ecs_task_definition" "init_db" {
