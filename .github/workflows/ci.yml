@@ -179,6 +179,8 @@ jobs:
       - name: Plan de ${{ matrix.ambiente }}
         env:
           AMBIENTE: ${{ matrix.ambiente }}
+          # La imagen que está desplegada: el último commit de main (ADR-0034)
+          IMAGE_TAG: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$AMBIENTE" = "global" ]; then
             cd infra/global
@@ -188,7 +190,7 @@ jobs:
             cd infra
             terraform init -input=false
             terraform workspace select "$AMBIENTE"
-            terraform plan -input=false -lock=false -var-file="envs/$AMBIENTE.tfvars"
+            terraform plan -input=false -lock=false -var-file="envs/$AMBIENTE.tfvars" -var image_tag="$IMAGE_TAG"
           fi
 
   deploy-dev:
@@ -234,4 +236,3 @@ jobs:
           CLUSTER=$(terraform output -raw ecs_cluster_name)
           SERVICIO=$(terraform output -raw catalog_service_name)
           aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICIO"
-          
