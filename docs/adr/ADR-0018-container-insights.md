@@ -51,6 +51,15 @@ Restricción: créditos limitados del plan gratuito.
 - **El costo en prod crece con la cantidad de tasks y servicios.** Hay que tenerlo presente cuando prod esté prendido.
 - **El cluster no resuelve toda la sección 8.** Los logs centralizados (driver `awslogs` en cada task definition), el dashboard propio y las 2 alertas son tareas aparte de observabilidad.
 
+## Excepción en dev (2026-12-04)
+
+- **Tarea:** S4-07, alarmas (issue #59) y [ADR-0034](ADR-0034-alarmas-de-cloudwatch.md)
+- **Qué cambia:** `dev.tfvars` pone `enable_container_insights = true`. La decisión original sigue igual para test (apagado) y prod (prendido).
+- **Por qué:** la alarma "servicio sin tareas" usa la métrica `RunningTaskCount`, que solo publica Container Insights, y dev es el ambiente que va a estar desplegado para la entrega y la defensa. También lo necesitan las métricas de S4-05 y el dashboard de S4-06.
+- **Por qué en `dev.tfvars` y no con `-var`:** con `-var`, un `apply` sin el flag lo apaga y las alarmas "sin tareas" desaparecen sin aviso. Además, dev se baja entre la entrega y la defensa (S5-13) y se vuelve a levantar el día antes; con el valor en `dev.tfvars` vuelve solo.
+- **Costo:** con los 6 servicios, unos US$ 1,60 por día como techo (163 métricas × US$ 0,30 por mes, prorrateado por hora). Solo se cobra mientras hay tasks mandando datos, así que con dev apagado no hay costo.
+- **Cuándo se revierte:** después de la defensa (16/12), volver `enable_container_insights` a `false` en `dev.tfvars` o eliminar dev.
+
 ## Cuándo revisar esta decisión
 
 - Si el costo de Container Insights en prod se vuelve relevante frente a los créditos que quedan.
