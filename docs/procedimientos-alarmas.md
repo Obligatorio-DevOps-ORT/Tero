@@ -8,6 +8,8 @@ El link aparece solo si la Lambda tiene cargada esa variable, que se configura a
 Las alarmas están definidas en Terraform, en `infra/modules/alarms` (S4-07, [ADR-0035](adr/ADR-0035-alarmas-de-cloudwatch.md)).
 Todas notifican al tema SNS `tero-<env>-alertas`, tanto cuando se disparan (mensaje **ALARM**, rojo)
 como cuando se recuperan (mensaje **OK**, verde).
+Al crear las alarmas (por ejemplo, al levantar un ambiente) llega un mensaje **OK** por cada una:
+es el aviso de que empezaron a vigilar y todo está bien, no hay nada que resolver.
 
 | Alarma | Qué vigila | Se dispara cuando |
 | --- | --- | --- |
