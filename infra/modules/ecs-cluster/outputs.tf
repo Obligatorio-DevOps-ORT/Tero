@@ -12,3 +12,8 @@ output "cluster_name" {
   description = "Nombre del cluster ECS, lo usa el autoscaling, las alarmas de CloudWatch y el deploy del pipeline"
   value       = aws_ecs_cluster.this.name
 }
+
+output "service_connect_namespace_arn" {
+  description = "ARN del namespace de Cloud Map que usan los services con Service Connect"
+  value       = aws_service_discovery_http_namespace.this.arn
+}

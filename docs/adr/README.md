@@ -39,6 +39,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
 | [ADR-0030](ADR-0030-redis-en-elasticache.md) | Redis en ElastiCache, un replication group de un nodo, cifrado y apagado por defecto | Aceptada |
 | [ADR-0032](ADR-0032-alb-con-ruteo-por-path.md) | Un ALB por ambiente, con admin ruteado por path en el mismo listener | Aceptada |
+| [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) | Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin | Aceptada, con un punto pendiente |
 
 ### CI/CD, contenedores y seguridad
 
@@ -57,15 +58,12 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
-**Bloquean el hito S3-10 (catalog desplegado en Dev):**
-
-- Descubrimiento de servicios en ECS: Service Connect o Cloud Map. El nombre de `cart` en la red tiene que ser `carts` (ADR-0012).
-
 **Puntos pendientes dentro de ADRs ya aceptados:**
 
 - Convenciones de ramas (ADR-0003).
 - Retención de imágenes en ECR (ADR-0013).
 - Acceso del equipo a la consola de AWS (ADR-0014).
+- Quién define la imagen que corre en cada service: Terraform o el pipeline de deploy (ADR-0033).
 
 **Se pueden decidir más adelante:**
 
