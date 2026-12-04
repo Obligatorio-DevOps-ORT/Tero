@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-04
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S3-11 (#45) y el cierre del hito S3-10 (#44), PR #?
+- **Tarea / PRs:** S3-11 (#45) y el cierre del hito S3-10 (#44), PR #144
 
 ## Contexto
 
