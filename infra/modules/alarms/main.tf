@@ -1,5 +1,5 @@
 # Sin KMS propia: CloudWatch no puede publicar en un tema cifrado con la clave administrada por AWS (alias/aws/sns)
-# y los mensajes no llevan secretos. Ver ADR-0033
+# y los mensajes no llevan secretos. Ver ADR-0034
 resource "aws_sns_topic" "alertas" {
   name = "${var.name}-alertas"
 }
@@ -36,25 +36,47 @@ resource "aws_cloudwatch_metric_alarm" "sin_tareas" {
   }
 }
 
-# Errores: la tienda o el admin responden 5xx
+# Errores: la tienda o el admin responden 5xx, los devuelva la aplicacion o el propio ALB
 resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
   alarm_name        = "${var.name}-alb-5xx"
-  alarm_description = "La tienda o el admin respondieron 5 o más errores 5xx en 5 minutos: la aplicación está fallando."
+  alarm_description = "La tienda o el admin respondieron 5 o más errores 5xx en 5 minutos (de la aplicación o del propio ALB, por ejemplo 502/503 sin tareas sanas)."
 
-  namespace   = "AWS/ApplicationELB"
-  metric_name = "HTTPCode_Target_5XX_Count"
-  dimensions = {
-    LoadBalancer = var.alb_arn_suffix
-  }
-
-  statistic           = "Sum"
-  period              = 300
-  evaluation_periods  = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
   threshold           = 5
 
-  # El ALB no publica la metrica cuando no hay errores: que no lleguen datos es buena señal
+  # El ALB no publica estas metricas cuando no hay errores: que no lleguen datos es buena señal
   treat_missing_data = "notBreaching"
+
+  # Suma de las dos metricas. FILL(x, 0) completa con 0 los minutos sin datos, si no la suma da vacio
+  metric_query {
+    id          = "total"
+    expression  = "FILL(app, 0) + FILL(alb, 0)"
+    label       = "Errores 5xx (aplicacion + ALB)"
+    return_data = true
+  }
+
+  metric_query {
+    id = "app"
+    metric {
+      namespace   = "AWS/ApplicationELB"
+      metric_name = "HTTPCode_Target_5XX_Count"
+      dimensions  = { LoadBalancer = var.alb_arn_suffix }
+      stat        = "Sum"
+      period      = 300
+    }
+  }
+
+  metric_query {
+    id = "alb"
+    metric {
+      namespace   = "AWS/ApplicationELB"
+      metric_name = "HTTPCode_ELB_5XX_Count"
+      dimensions  = { LoadBalancer = var.alb_arn_suffix }
+      stat        = "Sum"
+      period      = 300
+    }
+  }
 
   alarm_actions = [aws_sns_topic.alertas.arn]
   ok_actions    = [aws_sns_topic.alertas.arn]
