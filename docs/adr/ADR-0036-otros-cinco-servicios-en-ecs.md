@@ -7,12 +7,12 @@
 
 ## Contexto
 
-- El [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) dejó el módulo `ecs-service`, Service Connect, los dos execution roles y catalog corriendo en dev. Faltaban cart, orders, checkout, ui y admin.
+- El [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) dejó el módulo `ecs-service`, Service Connect, los dos execution roles y catalog en el código. catalog se aplicó en dev el 2026-12-04, después del merge del #141, con la imagen de ese merge. Faltaban cart, orders, checkout, ui y admin.
 - **RDS exige SSL.** El módulo `rds` no define un parameter group, así que la instancia usa el de Postgres 16 por defecto (`rds.force_ssl = 1`). Se confirmó en dev el 2026-12-04: orders, con la imagen de `main` que todavía tenía `sslmode=disable` fijo, falló con `no pg_hba.conf entry ... no encryption`.
 - **Cada servicio usa un driver distinto, y `require` no significa lo mismo en todos:**
   - catalog y orders: gorm con pgx (`src/orders/go.mod`). Siguen a libpq: `require` cifra pero no valida el certificado. orders tenía `sslmode=disable` fijo en `buildDSN` (`src/orders/main.go`);
   - cart: `psycopg2-binary` 2.9.9 (`src/cart/requirements.txt:5`), que trae su propia libpq. No pasa `sslmode` (`src/cart/app/postgres_service.py:10-16`), así que lo toma de `PGSSLMODE`;
-  - admin: `pg` 8.23.1 (`src/admin/package-lock.json`). Los `Pool` no pasan `ssl` (`src/admin/src/app.ts:44-45`), así que `pg` lee `PGSSLMODE`. En `pg`, `require` se convierte en `ssl: true`, que **valida el certificado** contra las CAs que trae Node. La CA de RDS es de AWS y no está en esa lista, así que `require` falla. `no-verify` se convierte en `{ rejectUnauthorized: false }`: cifra sin validar (`lib/connection-parameters.js` de `pg` 8.23.1).
+  - admin: `pg` 8.23.1 (`src/admin/package-lock.json`). Los `Pool` no pasan `ssl` (`src/admin/src/app.ts:44-45`), así que `pg` lee `PGSSLMODE`. En `pg`, `require` se convierte en `ssl: true`, que **valida el certificado** contra las CAs que trae Node. La CA de RDS es privada de AWS (por eso AWS distribuye su propio bundle de certificados), así que se espera que `require` falle; no se probó en dev. `no-verify` se convierte en `{ rejectUnauthorized: false }`: cifra sin validar (`lib/connection-parameters.js` de `pg` 8.23.1).
 - **El plan fallaba después del primer `apply` de catalog**, con `force_new_deployment should be true when capacity_provider_strategy is being updated`. El service no declaraba estrategia, ECS le copió la del cluster al crearlo (`aws ecs describe-services` devolvió `FARGATE` con base 0 y peso 0, y `FARGATE_SPOT` con base 0 y peso 1), y el provider intentaba sacarla. `terraform state show` no la mostraba: aparece recién en el refresh.
 - **Service Connect y el orden de creación.** Después del `apply`, ui devolvía 504 en `/api/carts/*`, con `ENOTFOUND` hacia `http://carts:8080` en sus logs, mientras catalog respondía bien. La task de ui arrancó a las 14:21:10 (UTC) y la de cart a las 14:21:15, en el mismo `apply`. La documentación de AWS (*Service Connect considerations*) lo explica: "You must redeploy existing services before the applications can resolve new endpoints". Cada task se queda con los endpoints que existían cuando arrancó.
 - **"Running" no es "sano".** orders sin SSL se reiniciaba cada ~30 s (6 intentos de 5 s, `src/orders/main.go:70-80`), pero `describe-services` mostraba `running = 1` y el deploy `COMPLETED`. Un service sin target group ni `healthCheck` de contenedor cuenta como sano mientras el proceso corre.
@@ -48,7 +48,7 @@
 | --- | --- | --- |
 | **`PGSSLMODE=no-verify` (elegida)** | Sin cambios de código ni de imagen; el mismo nivel que catalog, orders y cart | No valida que el servidor sea RDS |
 | `PGSSLMODE=require` y el bundle de CA de RDS en la imagen, con `NODE_EXTRA_CA_CERTS` | Valida el certificado | Cambia el Dockerfile de admin; admin quedaría distinto de los otros 3; la imagen recién existe después del merge |
-| `PGSSLMODE=require` solo | Parece lo obvio | Falla: en `pg`, `require` valida el certificado y la CA de RDS no está en la lista de Node |
+| `PGSSLMODE=require` solo | Parece lo obvio | En `pg`, `require` valida el certificado y la CA de RDS no está en la lista de Node: se espera que falle (no se probó) |
 
 **Estrategia de capacity providers en el service**
 
@@ -70,16 +70,16 @@
 
 | Opción | A favor | En contra |
 | --- | --- | --- |
-| **`depends_on` en los clientes (elegida)** | Funciona al recrear un ambiente (dev el 16/12, test y prod en S4-01) | Los services se crean en serie: el `apply` tarda más |
+| **`depends_on` en los clientes (elegida)** | Funciona al recrear un ambiente (dev el 16/12, test y prod en S4-01) | checkout espera a orders y ui espera a los otros 4: el `apply` de un ambiente nuevo tarda más |
 | Redesplegar a mano los clientes después del `apply` | Sin código | Hay que acordarse cada vez que se crea un ambiente |
 
 ## Consecuencias
 
 - **Lo bueno:**
-  - los 6 servicios corren en dev detrás del ALB. Probado el 2026-12-04: la tienda lista el catálogo y el carrito funciona (después de redesplegar ui); admin hace login y da de alta, edita y borra productos contra RDS; checkout arranca con `Using redis persistence with TLS`; cart conecta a RDS con SSL;
-  - un `apply` sin cambios da "No changes", también en el service de catalog que ya existía.
+  - 5 de los 6 servicios corren en dev; ui y admin, detrás del ALB. Probado el 2026-12-04: la tienda lista el catálogo y el carrito funciona (después de redesplegar ui); admin hace login y da de alta, edita y borra productos contra RDS; cart conecta a RDS con SSL al arrancar. checkout guarda y lee el checkout en Redis con TLS: `POST /checkout/<id>/update` respondió 201 (escribe en Redis) y el `submit` leyó el checkout de Redis antes de llamar a orders, sin `error de conexión con Redis`. El log de arranque (`Using redis persistence with TLS`) no alcanzaba para probarlo, porque el cliente de Redis se crea con el primer request (`src/checkout/src/checkout/repositories/RedisCheckoutRepository.ts`). El `submit` terminó en 503 de orders, que estaba en 0 tasks: checkout resolvió `orders` por Service Connect;
+  - un `plan` después del `apply` da "No changes", también en el service de catalog que ya existía.
 - **Lo que aceptamos:**
-  - **orders no se probó en AWS antes del merge**: la imagen con el `sslmode` configurable existe recién cuando el CI la publica desde `main`. Hasta el `apply` con el SHA del merge, orders se reinicia en loop y no se pueden confirmar compras;
+  - **orders no se probó en AWS antes del merge**: la imagen con el `sslmode` configurable existe recién cuando el CI la publica desde `main`. Con la imagen anterior orders se reiniciaba en loop, así que se bajó a 0 tasks (`aws ecs update-service --desired-count 0`) hasta el `apply` con el SHA del merge. Mientras tanto no se pueden confirmar compras, y el `plan` muestra ese drift (`desired_count` de 0 a 1);
   - **ningún servicio valida el certificado de RDS**. Dentro de la VPC, con el SG de RDS abierto solo para el SG `ecs`, el riesgo es bajo;
   - **"running" no es "sano"** en los services sin target group (catalog, cart, orders, checkout). `aws ecs wait services-stable` puede terminar bien con un service que se reinicia en loop. catalog y orders son distroless y no admiten un `healthCheck` de contenedor;
   - **un servicio nuevo en el namespace obliga a redesplegar sus clientes**. El deploy por SHA ([ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)) crea una task definition nueva en cada service, así que en un deploy normal todas las tasks se reemplazan;
