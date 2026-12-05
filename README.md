@@ -219,12 +219,12 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
         │   Catalog    │ │  Cart   │ │ Checkout  │ │  Orders   │
         │    :8080     │ │  :8080  │ │  :8080    │ │  :8080    │
         │  Go / Gin    │ │ Python  │ │ NestJS/TS │ │ Go / Gin  │
-        └──────┬───────┘ └────┬────┘ └─────┬─────┘ └──────┬────┘
-               │              │            │  HTTP        │
-               │              │            └─────────────►│
-               │              │     ┌───────────────┐     │
-               │              │     │    Redis 7    │◄────┤
-               │              │     └───────────────┘     │
+        └──────┬───────┘ └────┬────┘ └──┬─────┬──┘ └──────┬────┘
+               │              │         │     │  HTTP     │
+               │              │         │     └──────────►│
+               │              │   ┌─────▼─────────┐       │
+               │              │   │   Redis 7     │       │
+               │              │   └───────────────┘       │
                └──────────────┴───────────────────────────┘
                                           │
         ┌─────────────────────────────────▼──────────────────────┐
@@ -402,18 +402,22 @@ Los nombres `db`, `redis`, `catalog`, etc. son los nombres de los servicios en `
 ```
 Tero/
 ├── .github/
-│   ├── workflows/ci.yml        # CI: secretos, análisis estático, dependencias, build, Terraform y push a ECR
+│   ├── workflows/ci.yml        # CI/CD: secretos, análisis estático, calidad, dependencias, build, Terraform, push a ECR, despliegue a dev y tests con Newman
 │   └── pull_request_template.md
 ├── docs/
 │   ├── adr/                    # Decisiones de arquitectura (ADR-NNNN-nombre.md), con índice en README.md
 │   ├── tablero/                # Capturas del tablero Kanban (inicio, mitad y cierre)
-│   ├── pr-con-revision/        # Evidencia de un PR con revisión real
-│   └── observaciones-auditor.md  # Cómo se resolvió cada observación del auditor
+│   ├── pr-con-revision/        # Evidencia de PRs con revisión real
+│   ├── informe-analisis-estatico.md  # Resultados del análisis estático y recomendaciones
+│   ├── observaciones-auditor.md      # Cómo se resolvió cada observación del auditor
+│   └── registro-de-hallazgos.md      # Hallazgos de seguridad: remediaciones y excepciones justificadas
 ├── infra/                      # Infraestructura como código (Terraform)
 │   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
 │   ├── global/                 # Recursos compartidos entre ambientes (repositorios ECR)
-│   ├── modules/                # Módulos reutilizables (red, cluster ECS, ECR, logs de CloudWatch, …)
+│   ├── modules/                # Módulos reutilizables (red, ALB, cluster y services de ECS, ECR, RDS, Redis, secretos, logs, alarmas)
 │   └── *.tf                    # Configuración raíz de cada ambiente (un workspace por ambiente)
+├── lambda/
+│   └── alertas/                # Python - Lambda que recibe las alarmas (SNS) y avisa en Discord
 ├── src/
 │   ├── catalog/                # Go - Catálogo de productos
 │   ├── cart/                   # Python - Carrito de compras
@@ -421,11 +425,15 @@ Tero/
 │   ├── orders/                 # Go - Gestión de órdenes
 │   ├── ui/                     # TypeScript/Express - Frontend
 │   └── admin/                  # TypeScript/Express - Panel de administración
+├── tests/
+│   └── postman/                # Colección de Postman con el flujo de compra (Newman la corre en el CI contra dev)
 ├── .env.example                # Plantilla de variables de entorno (copiar a .env; ver "Variables de entorno")
-├── .gitignore                  # Excluye .env y el estado de Terraform
+├── .gitattributes              # Fuerza fin de línea LF en init-db.sql (lo lee Terraform)
+├── .gitignore                  # Excluye .env, el estado de Terraform y los reportes locales (Semgrep, Newman)
 ├── .gitleaks.toml              # Configuración del escaneo de secretos
 ├── docker-compose.yml          # Levanta los 8 contenedores en local
-└── init-db.sql                 # Primer arranque de PostgreSQL: crea catalogdb y cartdb, permisos y tabla del carrito
+├── init-db.sql                 # Crea catalogdb y cartdb, permisos y tabla del carrito (en local al primer arranque; en AWS con la task init-db)
+└── sonar-project.properties    # Configuración del análisis de SonarQube Cloud
 ```
 
 Cada microservicio de `src/` tiene su propio `Dockerfile` (multi-stage, usuario no-root) y su `.dockerignore`.
