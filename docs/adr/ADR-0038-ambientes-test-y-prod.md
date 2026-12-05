@@ -10,7 +10,6 @@
 - **Test y prod no podían correr ningún service.** En `main`, `test.tfvars` no tenía `enable_rds` ni `enable_redis` (el default es `false`) y los dos ambientes tenían `enable_nat_gateway = false`. Los services se crean con `count = var.enable_rds && var.image_tag != null ? 1 : 0` (`infra/services.tf`), y checkout pide también `enable_redis`. Sin NAT, las tasks de las subredes privadas no llegan a ECR ni a Secrets Manager.
 - **El pipeline aplica con los `.tfvars`.** La promoción a test y prod (S4-03 y S4-04) es el mismo `terraform apply` que dev, con otro workspace y la misma imagen ([ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). Lo que no esté en el archivo, un `apply` del pipeline lo apaga.
 - **Un ambiente nuevo no puede arrancar con la imagen.** admin termina con código 1 si falta alguna de sus variables (`REQUIRED_ENV`, `src/admin/src/app.ts:23`), y `tero-<env>/admin` lo crea Terraform vacío ([ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)). catalog, cart y orders necesitan las bases que crea `init-db.sql`, que todavía no corrió.
-- **La alarma "sin tareas" depende de Container Insights** (`enable_sin_tareas = var.enable_container_insights`, `infra/main.tf:157`), y test lo tenía apagado ([ADR-0018](ADR-0018-container-insights.md)).
 - **El plan gratuito de AWS frenó a prod.** En el primer `apply` de prod, RDS rechazó la instancia dos veces:
   - con `backup_retention_period = 7`, `FreeTierRestrictionError`: "The specified backup retention period exceeds the maximum available to free tier customers". Probado también con 4 y con 2: mismo error. Con 1, el valor de dev, funciona. Era el riesgo que el [ADR-0026](ADR-0026-postgres-en-rds.md) dejaba pendiente;
   - con 1, `InstanceQuotaExceeded`: "You reached the maximum number of instances available with free plan accounts". `aws rds describe-db-instances` mostraba 2 instancias, `tero-dev-postgres` y `tero-test-postgres`. El plan gratuito admite como máximo 2.
@@ -18,16 +17,17 @@
 
 ## Decisión
 
-1. **Test es liviano.** `test.tfvars` prende NAT, RDS, Redis y Container Insights:
+1. **Test es liviano.** `test.tfvars` prende solo lo que necesitan los services: NAT, RDS y Redis:
 
    ```hcl
-   enable_nat_gateway        = true
-   enable_rds                = true
-   enable_redis              = true
-   enable_container_insights = true
+   enable_nat_gateway   = true
+   enable_rds           = true
+   enable_redis         = true
    ```
 
    Lo demás queda en los defaults de `infra/variables.tf`, a propósito: tasks en Fargate Spot (`fargate_base = 0`), sin protección contra borrado en RDS ni en el ALB, sin snapshot final, 1 día de backups, sin snapshots de Redis, 7 días de logs y los secretos sin ventana de recuperación. Test se baja y se recrea, y nada tiene que trabar un `destroy`.
+
+   **Container Insights sigue apagado en test**, como dice el [ADR-0018](ADR-0018-container-insights.md). La alarma "sin tareas" (`enable_sin_tareas = var.enable_container_insights`, `infra/main.tf:157`) ya funciona en dev con el mismo módulo y la misma métrica, así que repetirla en test no prueba nada nuevo, y test vive pocos días. Sin Insights, en test tampoco se crea el dashboard de S4-06 (#153).
 2. **Prod suma solo el NAT** (`enable_nat_gateway = true`). Lo demás ya estaba en `prod.tfvars`: 1 task on-demand fija ([ADR-0017](ADR-0017-capacity-providers.md)), protección contra borrado, snapshot final y 7 días de backups en RDS ([ADR-0026](ADR-0026-postgres-en-rds.md)), 1 día de snapshot en Redis, protección del ALB, 30 días de logs, 7 días de recuperación del secreto y Container Insights.
 3. **El NAT va fijo en los `.tfvars`, no con `-var`**, por la misma razón que en dev ([ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)): el pipeline aplica con el archivo, y un `apply` sin el flag borraría el NAT.
 4. **El primer despliegue de cada ambiente sigue este orden:**
@@ -87,13 +87,12 @@
 
 - **Lo bueno:**
   - test y prod existen y están listos para que el pipeline promueva (S4-03 y S4-04). Probado el 2026-12-04, en los dos ambientes: el `apply` sin `image_tag` creó 59 recursos (prod en dos tandas, 55 y 4, por el plan gratuito), el secreto quedó cargado (`AWSCURRENT`) e `init-db` terminó con `exitCode` 0;
-  - el plan de prod se revisó atributo por atributo antes del `apply`: NAT, `base = 1` en `FARGATE`, protección contra borrado en RDS y el ALB, snapshot final, 7 días de backups, 1 día de snapshot en Redis, 7 días de recuperación del secreto, 30 días de logs y Container Insights;
-  - la alarma "sin tareas" se prueba en test antes de llegar a prod.
+  - el plan de prod se revisó atributo por atributo antes del `apply`: NAT, `base = 1` en `FARGATE`, protección contra borrado en RDS y el ALB, snapshot final, 7 días de backups, 1 día de snapshot en Redis, 7 días de recuperación del secreto, 30 días de logs y Container Insights.
 - **Lo que aceptamos:**
   - **el upgrade es irreversible.** La cuenta ya no se cierra sola cuando se terminan los créditos: sigue cobrando a la tarjeta. Por eso, después de la defensa, hay que destruir los tres ambientes o cerrar la cuenta;
   - **el límite de USD 100 pausa todo, prod incluido.** Si se acerca, hay que subirlo antes de la defensa;
   - **el plan del CI muestra services que el primer `apply` no crea.** El job `terraform-plan` de `ci.yml` pasa `image_tag` con el último commit de `main`, así que el plan de test y prod de cada PR muestra lo que va a quedar después de la promoción, no el primer despliegue;
-  - **las alarmas "sin tareas" aparecen recién con los services.** El módulo `alarms` las arma a partir de los services que existen (`infra/main.tf:145`); en test y prod, hoy solo existe la alarma de 5xx;
+  - **las alarmas "sin tareas" aparecen recién con los services.** El módulo `alarms` las arma a partir de los services que existen (`infra/main.tf:145`); en prod, hoy solo existe la alarma de 5xx. En test no se crean, porque no tiene Container Insights;
   - **RDS y Redis van sin Multi-AZ** y en `t4g.micro`, también en prod. Si se cae la zona, prod se cae. Se acepta por costo, como en el ADR-0026;
   - **mientras prod hiberna, un merge a `main` lo despierta** si el pipeline promueve a prod. Se acuerda con el equipo no mergear entre la entrega y la defensa.
 - **Qué haría cambiar esta decisión:**
