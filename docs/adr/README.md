@@ -42,6 +42,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) | Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin | Aceptada |
 | [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md) | Los otros 5 servicios en ECS: SSL según el driver, estrategia de capacity providers declarada y clientes de Service Connect después de los servidores | Aceptada |
 | [ADR-0038](ADR-0038-ambientes-test-y-prod.md) | Test y prod: test liviano, NAT fijo, primer despliegue sin imagen, cuenta en el plan pago y prod hibernado hasta la defensa | Aceptada |
+| [ADR-0040](ADR-0040-lambda-de-alertas-con-terraform.md) | La Lambda de alertas en Terraform: módulo propio suscrito al tema de las alarmas, permisos acotados y sin mail de respaldo | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
@@ -56,7 +57,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md) | Trivy para dependencias e imágenes, con umbral HIGH/CRITICAL con parche | Aceptada |
 | [ADR-0028](ADR-0028-calidad-con-sonarqube-cloud.md) | Calidad de código con SonarQube Cloud y el quality gate "Sonar way", sin cobertura | Aceptada |
 | [ADR-0029](ADR-0029-secretos-del-historial-de-git.md) | Secretos del historial: excepción documentada del commit inicial y escaneo de todo el historial | Aceptada |
-| [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada, con un punto pendiente |
+| [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada |
 | [ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md) | Despliegue a dev con `terraform apply` desde el pipeline y la imagen del commit | Aceptada |
 | [ADR-0035](ADR-0035-alarmas-de-cloudwatch.md) | Dos alarmas de CloudWatch (servicio sin tareas y 5xx del ALB) que avisan por un tema SNS | Aceptada |
 | [ADR-0037](ADR-0037-metricas-y-dashboard-de-cloudwatch.md) | Métricas por servicio con Container Insights y un dashboard de CloudWatch en Terraform | Aceptada |

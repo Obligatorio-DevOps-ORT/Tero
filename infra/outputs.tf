@@ -92,3 +92,18 @@ output "dashboard_url" {
   description = "Link al dashboard de CloudWatch del ambiente (null donde Container Insights esta apagado, como en test)"
   value       = one(module.dashboard[*].url)
 }
+
+output "alertas_lambda_name" {
+  description = "Nombre de la Lambda de alertas que manda las alarmas a Discord (S4-09)"
+  value       = module.alertas.function_name
+}
+
+output "alertas_webhook_secret_name" {
+  description = "Secreto donde se carga por CLI la URL del webhook de Discord de la Lambda de alertas"
+  value       = module.alertas.webhook_secret_name
+}
+
+output "alertas_log_group_name" {
+  description = "Log group de la Lambda de alertas"
+  value       = module.alertas.log_group_name
+}
