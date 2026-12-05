@@ -71,7 +71,7 @@ resource "aws_iam_role_policy" "permisos" {
 }
 
 # Sin X-Ray: pediria xray:PutTraceSegments sobre "*" (X-Ray no acota por recurso) y, sin el SDK en el codigo,
-# solo mostraria init e invocacion, que ya da la linea REPORT del log. Excepcion justificada en ADR-0039
+# solo mostraria init e invocacion, que ya da la linea REPORT del log. Excepcion justificada en ADR-0040
 # nosemgrep: terraform.aws.security.aws-lambda-x-ray-tracing-not-active.aws-lambda-x-ray-tracing-not-active
 resource "aws_lambda_function" "this" {
   function_name = "${var.name}-alertas"
@@ -89,7 +89,7 @@ resource "aws_lambda_function" "this" {
 
   # Sin vpc_config a proposito: fuera de la VPC sale a internet sin depender del NAT (ADR-0010, ADR-0031)
   # Cifradas con la clave administrada por AWS, sin KMS propia: no llevan secretos (el webhook esta en
-  # Secrets Manager). Excepcion justificada en ADR-0039
+  # Secrets Manager). Excepcion justificada en ADR-0040
   # nosemgrep: terraform.aws.security.aws-lambda-environment-unencrypted.aws-lambda-environment-unencrypted
   environment {
     variables = {

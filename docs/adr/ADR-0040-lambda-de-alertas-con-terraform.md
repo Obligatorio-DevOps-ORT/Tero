@@ -1,9 +1,9 @@
-# ADR-0039: La Lambda de alertas en Terraform: módulo propio suscrito al tema de las alarmas, permisos acotados y sin mail de respaldo
+# ADR-0040: La Lambda de alertas en Terraform: módulo propio suscrito al tema de las alarmas, permisos acotados y sin mail de respaldo
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-05
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S4-09 (#61), PR #?. Crea en AWS la Lambda de [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) y la conecta al tema de [ADR-0035](ADR-0035-alarmas-de-cloudwatch.md)
+- **Tarea / PRs:** S4-09 (#61), PR #156. Crea en AWS la Lambda de [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) y la conecta al tema de [ADR-0035](ADR-0035-alarmas-de-cloudwatch.md)
 
 ## Contexto
 
