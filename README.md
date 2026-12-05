@@ -4,27 +4,90 @@ Tero es una tienda en línea basada en microservicios. Permite explorar un catá
 
 > Los nombres técnicos (servicios `catalog`, `carts`, `orders`, `checkout`, variables `RETAIL_*`, usuario de base de datos `retail_user`) se mantienen tal como los dejó el equipo de desarrollo original.
 
-## Requisitos previos
+## Índice
+
+- [1. Documentación del proyecto](#1-documentación-del-proyecto)
+- [2. Requisitos previos](#2-requisitos-previos)
+   - [2.1 Para correr Tero en local](#21-para-correr-tero-en-local)
+   - [2.2 Para trabajar con la infraestructura en AWS](#22-para-trabajar-con-la-infraestructura-en-aws)
+   - [2.3 Acceso a la cuenta de AWS](#23-acceso-a-la-cuenta-de-aws)
+   - [2.4 Para el flujo de trabajo del equipo](#24-para-el-flujo-de-trabajo-del-equipo)
+   - [2.5 Notas para Windows](#25-notas-para-windows)
+- [3. Cómo levantar Tero en local](#3-cómo-levantar-tero-en-local)
+   - [3.1 Clonar el repositorio](#31-clonar-el-repositorio)
+   - [3.2 Crear el archivo .env](#32-crear-el-archivo-env)
+   - [3.3 Abrir Docker Desktop y esperar a que el motor esté listo](#33-abrir-docker-desktop-y-esperar-a-que-el-motor-esté-listo)
+   - [3.4 Construir las imágenes y levantar los servicios](#34-construir-las-imágenes-y-levantar-los-servicios)
+   - [3.5 Verificar que estén los 8 contenedores](#35-verificar-que-estén-los-8-contenedores)
+   - [3.6 Abrir la aplicación](#36-abrir-la-aplicación)
+   - [3.7 (Opcional) Entrar a la base de datos o a Redis](#37-opcional-entrar-a-la-base-de-datos-o-a-redis)
+   - [3.8 Detener los servicios](#38-detener-los-servicios)
+   - [3.9 Problemas frecuentes](#39-problemas-frecuentes)
+- [4. Despliegue en AWS](#4-despliegue-en-aws)
+   - [4.1 Cómo se despliega (automático)](#41-cómo-se-despliega-automático)
+   - [4.2 Ver el ambiente](#42-ver-el-ambiente)
+   - [4.3 Logs, métricas y alertas](#43-logs-métricas-y-alertas)
+   - [4.4 Preparar Terraform en la PC](#44-preparar-terraform-en-la-pc)
+   - [4.5 Aplicar un cambio a mano](#45-aplicar-un-cambio-a-mano)
+   - [4.6 Desplegar un ambiente desde cero](#46-desplegar-un-ambiente-desde-cero)
+   - [4.7 Volver a una versión anterior](#47-volver-a-una-versión-anterior)
+   - [4.8 Prender y apagar recursos](#48-prender-y-apagar-recursos)
+- [5. Comandos útiles](#5-comandos-útiles)
+- [6. Arquitectura de microservicios](#6-arquitectura-de-microservicios)
+   - [6.1 Flujo de comunicación](#61-flujo-de-comunicación)
+- [7. Tecnologías por servicio](#7-tecnologías-por-servicio)
+   - [7.1 Dependencias clave](#71-dependencias-clave)
+   - [7.2 Notas de build](#72-notas-de-build)
+- [8. Variables de entorno](#8-variables-de-entorno)
+   - [8.1 Secretos (archivo .env)](#81-secretos-archivo-env)
+   - [8.2 Valores fijos (en docker-compose.yml)](#82-valores-fijos-en-docker-composeyml)
+   - [8.3 En AWS: variables de los servicios](#83-en-aws-variables-de-los-servicios)
+   - [8.4 En AWS: variables de la Lambda de alertas](#84-en-aws-variables-de-la-lambda-de-alertas)
+   - [8.5 En AWS: valores por ambiente (.tfvars)](#85-en-aws-valores-por-ambiente-tfvars)
+   - [8.6 Pipeline: secrets y variables de GitHub Actions](#86-pipeline-secrets-y-variables-de-github-actions)
+- [9. Estructura del repositorio](#9-estructura-del-repositorio)
+
+## 1. Documentación del proyecto
+
+Este README explica cómo correr Tero en local y cómo desplegarlo y operarlo en AWS. El resto de la documentación del obligatorio está en estos archivos:
+
+| Sección de la letra | Tema | Dónde |
+|---|---|---|
+| 1 | Tablero Kanban (capturas de inicio, mitad y cierre) | [`docs/tablero/`](docs/tablero/README.md) |
+| 2 y 9.2 | Pipeline de CI/CD con las etapas de seguridad | [`docs/pipeline.md`](docs/pipeline.md) |
+| 3 | Imágenes de contenedor y despliegue en ECS | [4. Despliegue en AWS](#4-despliegue-en-aws) y [7.2 Notas de build](#72-notas-de-build) de este README |
+| 4.1 | Tests funcionales (Postman y Newman) | [`tests/postman/`](tests/postman/README.md) |
+| 4.4 | Informe de análisis estático | [`docs/informe-analisis-estatico.md`](docs/informe-analisis-estatico.md) |
+| 5.5 | Hallazgos de seguridad: remediaciones y excepciones | [`docs/registro-de-hallazgos.md`](docs/registro-de-hallazgos.md) |
+| 6 y 9.2 | Decisiones de diseño (ADRs), con sus alternativas | [`docs/adr/`](docs/adr/README.md) |
+| 6.3 | PRs con revisión entre integrantes | [`docs/pr-con-revision/`](docs/pr-con-revision/) |
+| 7.2 | Servicio serverless: Lambda de alertas | [`lambda/alertas/`](lambda/alertas/README.md) |
+| 8 | Métricas, dashboard y logs centralizados | [`docs/observabilidad/`](docs/observabilidad/README.md) |
+| 8 | Alarmas y procedimiento de respuesta | [`docs/procedimientos-alarmas.md`](docs/procedimientos-alarmas.md) |
+| 9.1 | Instrucciones de despliegue, variables de entorno y requisitos previos | Este README |
+| Todas | Cómo se resolvió cada observación del auditor | [`docs/observaciones-auditor.md`](docs/observaciones-auditor.md) |
+
+## 2. Requisitos previos
 
 Qué hace falta depende de lo que se quiera hacer. Para probar Tero en local alcanza con el primer grupo.
 
-### Para correr Tero en local
+### 2.1 Para correr Tero en local
 
 | Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
 |---|---|---|---|---|
 | [Docker Desktop](https://docs.docker.com/get-docker/) (incluye Docker Compose) | Docker 24, Compose v2.20 | Docker 29.9.3, Compose v5.7.0 | Construir las imágenes y levantar los 8 contenedores | `docker --version` y `docker compose version` |
 | [Git](https://git-scm.com/downloads) | — | 2.52.0 | Clonar el repositorio | `git --version` |
 
-### Para trabajar con la infraestructura en AWS
+### 2.2 Para trabajar con la infraestructura en AWS
 
 | Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
 |---|---|---|---|---|
 | [Terraform](https://developer.hashicorp.com/terraform/install) | 1.17 ([ADR-0007](docs/adr/ADR-0007-version-terraform.md)) | 1.17.2 | Crear y modificar la infraestructura de `infra/` | `terraform version` |
 | [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) | v2 | 2.42.5 | Autenticarse contra la cuenta AWS del proyecto (región `us-east-2`) | `aws --version` |
 
-Además hace falta acceso a la cuenta AWS del equipo:
+Además hace falta acceso a la cuenta AWS del equipo: ver [2.3 Acceso a la cuenta de AWS](#23-acceso-a-la-cuenta-de-aws).
 
-#### Acceso a la cuenta de AWS
+### 2.3 Acceso a la cuenta de AWS
 
 La infraestructura está en una cuenta AWS propia del equipo, en la región `us-east-2` ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md)).
 
@@ -46,7 +109,7 @@ La infraestructura está en una cuenta AWS propia del equipo, en la región `us-
 | `You must specify a region` | El CLI no toma la región de Terraform | `aws configure set region us-east-2` |
 | `Unable to locate credentials` | No hay claves configuradas en esta PC | `aws configure`, o usar CloudShell |
 
-### Para el flujo de trabajo del equipo
+### 2.4 Para el flujo de trabajo del equipo
 
 | Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
 |---|---|---|---|---|
@@ -54,7 +117,7 @@ La infraestructura está en una cuenta AWS propia del equipo, en la región `us-
 
 Para correr en local los tests funcionales (Newman) o las pruebas de la Lambda de alertas no hace falta instalar nada más: se corren con Docker. Ver [`tests/postman/README.md`](tests/postman/README.md) y [`lambda/alertas/README.md`](lambda/alertas/README.md).
 
-### Notas para Windows
+### 2.5 Notas para Windows
 
 - Usar **Git Bash** (viene con Git for Windows) para todos los comandos de este README. Comandos como `grep`, `sed` u `openssl` no están disponibles en PowerShell ni en CMD.
 - **Docker Desktop necesita WSL 2.** El instalador lo ofrece; si no, ver la [guía de Docker para Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
@@ -65,18 +128,18 @@ Para correr en local los tests funcionales (Newman) o las pruebas de la Lambda d
   winget install Docker.DockerDesktop Git.Git GitHub.cli Hashicorp.Terraform Amazon.AWSCLI
   ```
 
-## Cómo levantar Tero en local
+## 3. Cómo levantar Tero en local
 
 Todos los comandos se corren desde la carpeta raíz del repositorio (en Windows, con Git Bash).
 
-### 1. Clonar el repositorio
+### 3.1 Clonar el repositorio
 
 ```bash
 git clone https://github.com/Obligatorio-DevOps-ORT/Tero.git
 cd Tero
 ```
 
-### 2. Crear el archivo `.env`
+### 3.2 Crear el archivo `.env`
 
 Copiar la plantilla y abrirla con un editor:
 
@@ -100,7 +163,7 @@ Guardar el archivo y comprobar que no quedó ninguna variable vacía (tiene que 
 grep -c "=$" .env
 ```
 
-Más detalle sobre cada variable en [Variables de entorno](#variables-de-entorno).
+Más detalle sobre cada variable en [8. Variables de entorno](#8-variables-de-entorno).
 
 > **Atajo:** este bloque completa los tres secretos automáticamente sobre el `.env` recién copiado. Para ver después el usuario y la contraseña del admin: `grep ADMIN_ .env`.
 >
@@ -110,7 +173,7 @@ Más detalle sobre cada variable en [Variables de entorno](#variables-de-entorno
 > sed -i "s/^ADMIN_JWT_SECRET=.*/ADMIN_JWT_SECRET=$(openssl rand -hex 32)/" .env
 > ```
 
-### 3. Abrir Docker Desktop y esperar a que el motor esté listo
+### 3.3 Abrir Docker Desktop y esperar a que el motor esté listo
 
 Docker Desktop es la aplicación que ejecuta los contenedores. Tiene dos partes: la **ventana** (lo que se ve) y el **motor** (Docker Engine, que en Windows corre dentro de WSL 2). Al abrir la aplicación, el motor tarda unos segundos (a veces cerca de un minuto) en arrancar, y hasta entonces ningún comando `docker` funciona.
 
@@ -127,7 +190,7 @@ Docker Desktop es la aplicación que ejecuta los contenedores. Tiene dos partes:
 
 > 💡 Para no tener que abrirlo cada vez: en Docker Desktop, *Settings → General → Start Docker Desktop when you sign in to your computer*.
 
-### 4. Construir las imágenes y levantar los servicios
+### 3.4 Construir las imágenes y levantar los servicios
 
 ```bash
 docker compose up --build -d
@@ -138,7 +201,7 @@ docker compose up --build -d
 
 > ⏱️ La **primera vez** tarda bastante (unos 20 minutos, según la máquina y la conexión) porque descarga las imágenes base y compila los 6 servicios. Las siguientes veces usa la caché y tarda segundos.
 
-### 5. Verificar que estén los 8 contenedores
+### 3.5 Verificar que estén los 8 contenedores
 
 ```bash
 docker compose ps
@@ -155,7 +218,7 @@ Dos cosas a tener en cuenta:
 docker compose logs <servicio>
 ```
 
-### 6. Abrir la aplicación
+### 3.6 Abrir la aplicación
 
 | Servicio | URL | Acceso |
 |----------|-----|--------|
@@ -164,7 +227,7 @@ docker compose logs <servicio>
 
 Prueba rápida: en la tienda, agregar un producto al carrito y completar un pedido; en el admin, ver que el pedido aparece.
 
-### 7. (Opcional) Entrar a la base de datos o a Redis
+### 3.7 (Opcional) Entrar a la base de datos o a Redis
 
 PostgreSQL y Redis **no publican puertos** en la máquina (solo son accesibles desde la red interna de Compose). Para consultarlos se entra al contenedor:
 
@@ -179,28 +242,28 @@ docker compose exec db psql -U retail_user -d orders
 docker compose exec redis redis-cli ping
 ```
 
-### 8. Detener los servicios
+### 3.8 Detener los servicios
 
 ```bash
 docker compose down        # detiene y borra los contenedores; los datos se conservan
 docker compose down -v     # además borra el volumen de la base: se pierden todos los datos
 ```
 
-### Problemas frecuentes
+### 3.9 Problemas frecuentes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
 | `no configuration file provided: not found` | El comando se corrió fuera de la carpeta del repositorio | `cd` a la carpeta `Tero` y repetir |
 | `failed to connect to the docker API` | Docker Desktop está cerrado | Abrir Docker Desktop, esperar a que inicie y repetir |
 | Después de reiniciar la PC o Docker Desktop faltan `db`, `redis` y `ui` (`docker compose ps -a` los muestra como `Exited (255)`) y otros servicios se reinician cada pocos segundos | Docker se apagó sin `docker compose down`; esos tres servicios no tienen política de reinicio en `docker-compose.yml` | `docker compose up -d`. Para evitarlo, correr `docker compose down` antes de apagar la PC |
-| `The "DB_PASSWORD" variable is not set` (u otra variable) | Falta el archivo `.env` o tiene valores vacíos | Crear o completar el `.env` (paso 2) |
+| `The "DB_PASSWORD" variable is not set` (u otra variable) | Falta el archivo `.env` o tiene valores vacíos | Crear o completar el `.env` ([3.2](#32-crear-el-archivo-env)) |
 | `admin` se detiene o se reinicia al arrancar | Falta alguna variable `ADMIN_*` o `DB_PASSWORD` en el `.env` | Completar el `.env` y correr `docker compose up -d` |
 | `password authentication failed for user "retail_user"` | Se cambió `DB_PASSWORD` después del primer arranque | `docker compose down -v` (borra los datos) y volver a levantar |
 | `port is already allocated` | Otro programa usa el puerto 8080 u 8081 | Cerrar ese programa o detener el otro contenedor |
 | La tienda no abre después de levantar un solo servicio | `docker compose up -d <servicio>` levanta solo ese servicio y sus dependencias | Correr `docker compose up -d` sin nombre y revisar `docker compose ps` |
 | Un producto creado desde el admin no aparece en la tienda | catalog devuelve los productos de a 10 y la tienda pide solo la primera página; además el admin los crea sin categoría. Viene del proyecto original ([visto en S1-07](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/7)) | No es un error de instalación: el producto está guardado. Si se borra otro, aparece |
 
-## Despliegue en AWS
+## 4. Despliegue en AWS
 
 Tero corre en AWS sobre **ECS Fargate**: los 6 servicios como *services* de ECS, detrás de un **Application Load Balancer** (la tienda en `/` y el admin en `/admin`), con **RDS** (PostgreSQL) y **ElastiCache** (Redis) en subredes privadas. Toda la infraestructura está en Terraform, en [`infra/`](infra/); las decisiones, con sus alternativas, están en [`docs/adr/`](docs/adr/README.md).
 
@@ -214,16 +277,16 @@ Tero corre en AWS sobre **ECS Fargate**: los 6 servicios como *services* de ECS,
 
 Los pasos de esta sección sirven para los tres ambientes: cambian el workspace y el archivo `envs/<ambiente>.tfvars`.
 
-### Cómo se despliega (automático)
+### 4.1 Cómo se despliega (automático)
 
-Nadie despliega a mano: **cada merge a `main` despliega en dev** ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) hace esto:
+En dev nadie despliega a mano: **cada merge a `main` despliega en dev** ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) hace esto, en resumen (el diagrama completo, con cada etapa de seguridad, está en [`docs/pipeline.md`](docs/pipeline.md)):
 
 ```
-En cada PR:     Gitleaks · Semgrep · SonarQube · Trivy · build de las 6 imágenes · Terraform fmt, validate y plan por ambiente
+En cada PR:     Gitleaks · Semgrep · SonarQube · Trivy · build y escaneo de las 6 imágenes · Terraform fmt, validate y plan por ambiente
                                          │
                               revisión y merge a main
                                          │
-En main:        los mismos controles ──► Trivy sobre cada imagen ──► push a ECR (tag = SHA del commit)
+En main:        los mismos controles, salvo el plan ──► push a ECR de las imágenes ya escaneadas (tag = SHA del commit)
                 ──► terraform apply en dev ──► verificación: cada service corre la imagen del commit
                 ──► tests funcionales con Newman contra dev
 ```
@@ -233,13 +296,13 @@ Para desplegar un cambio:
 1. Abrir el PR y esperar los checks en verde. **Revisar el `Terraform plan (dev)`** del PR: es exactamente lo que se va a aplicar al mergear (buscar `to change` o `to destroy` inesperados).
 2. Con la aprobación de otro integrante, mergear.
 3. En la pestaña **Actions** de GitHub, seguir la ejecución en `main` hasta que terminen los jobs **"Despliegue a dev"** y **"Tests funcionales en dev (Newman)"**.
-4. Abrir la tienda en la URL del ambiente (ver [Ver el ambiente](#ver-el-ambiente)).
+4. Abrir la tienda en la URL del ambiente (ver [4.2 Ver el ambiente](#42-ver-el-ambiente)).
 
 Si la imagen nueva no arranca, el *circuit breaker* de ECS vuelve solo a la versión anterior y el job de despliegue falla ([ADR-0033](docs/adr/ADR-0033-servicios-ecs-con-service-connect.md)): dev no queda roto.
 
-### Ver el ambiente
+### 4.2 Ver el ambiente
 
-Estos comandos no cambian nada. Funcionan desde AWS CloudShell o desde la PC con el AWS CLI configurado (ver [Acceso a la cuenta de AWS](#acceso-a-la-cuenta-de-aws)):
+Estos comandos no cambian nada. Funcionan desde AWS CloudShell o desde la PC con el AWS CLI configurado (ver [2.3 Acceso a la cuenta de AWS](#23-acceso-a-la-cuenta-de-aws)). Para otro ambiente, cambiar `dev` por `test` o `prod`:
 
 ```bash
 # URL del ambiente: buscar el load balancer tero-dev-alb
@@ -252,9 +315,9 @@ aws ecs describe-services --cluster tero-dev \
   --query 'services[].[serviceName,desiredCount,runningCount]' --output table
 ```
 
-Desde Terraform (con el workspace del ambiente seleccionado, ver el paso siguiente), `terraform output` muestra todos los datos del ambiente: `alb_url`, `ecs_cluster_name`, `log_group_names`, `dashboard_url`, etc.
+Desde Terraform (con el workspace del ambiente seleccionado, ver [4.4 Preparar Terraform en la PC](#44-preparar-terraform-en-la-pc)), `terraform output` muestra todos los datos del ambiente: `alb_url`, `ecs_cluster_name`, `log_group_names`, `dashboard_url`, etc.
 
-### Logs, métricas y alertas
+### 4.3 Logs, métricas y alertas
 
 Todo está en **CloudWatch**, en la región `us-east-2`. La evidencia de que funciona, con capturas, está en [`docs/observabilidad/`](docs/observabilidad/README.md).
 
@@ -279,11 +342,18 @@ Más consultas en [Logs centralizados](docs/observabilidad/README.md#logs-centra
 
 Las dos publican en el tema SNS `tero-<env>-alertas`, también cuando vuelven a OK. Qué hacer cuando se dispara cada una: [`docs/procedimientos-alarmas.md`](docs/procedimientos-alarmas.md).
 
-El aviso al canal `#alertas` de Discord lo hace la Lambda de [`lambda/alertas/`](lambda/alertas/README.md) ([ADR-0031](docs/adr/ADR-0031-lambda-de-alertas-a-discord.md)), probada en local con el webhook real. **Estado al 05/12:** falta crearla en AWS y suscribirla al tema SNS (tarea S4-09).
+**Avisos en Discord.** La Lambda `tero-<env>-alertas` está suscrita a ese tema y manda cada cambio de estado al canal `#alertas` de Discord: en rojo cuando se dispara, en verde cuando vuelve a OK, con un link al procedimiento de respuesta ([ADR-0031](docs/adr/ADR-0031-lambda-de-alertas-a-discord.md), [ADR-0040](docs/adr/ADR-0040-lambda-de-alertas-con-terraform.md)). El código está en [`lambda/alertas/`](lambda/alertas/README.md) y sus logs en `/aws/lambda/tero-<env>-alertas`. Para probar la cadena completa sin romper nada, forzar el estado de una alarma: CloudWatch la vuelve a OK sola en la evaluación siguiente:
 
-### Preparar Terraform en la PC
+```bash
+aws cloudwatch set-alarm-state --alarm-name tero-dev-alb-5xx \
+  --state-value ALARM --state-reason "Prueba de la notificación"
+```
 
-Hace falta para mirar un `plan` o aplicar algo a mano. Requiere Terraform y claves de AWS (ver [Requisitos previos](#requisitos-previos)).
+### 4.4 Preparar Terraform en la PC
+
+Hace falta para correr un `plan` o aplicar algo a mano. Requiere Terraform y claves de AWS de un usuario de IAM (ver [2. Requisitos previos](#2-requisitos-previos)).
+
+> **Sin claves también se puede leer un plan.** El acceso por AWS Builder ID no da claves para la PC. Pero cada PR corre `terraform plan` en los 4 checks **`Terraform plan (dev/test/prod/global)`**: en la pestaña **Checks** del PR, abrir el job del ambiente y leer el resultado (`Plan: N to add, N to change, N to destroy`).
 
 ```bash
 cd infra
@@ -298,7 +368,7 @@ terraform plan -var-file=envs/dev.tfvars -var image_tag=$(git rev-parse origin/m
 - En Windows, `terraform init` agrega una línea a `infra/.terraform.lock.hcl`. No commitearla salvo que el PR trate del provider: `git restore infra/.terraform.lock.hcl` antes del `git add`.
 - Los recursos compartidos (repositorios de ECR) están en otro root, [`infra/global/`](infra/global/), con su propio state y **sin** workspaces ni `.tfvars` ([ADR-0012](docs/adr/ADR-0012-repositorios-ecr-compartidos.md)).
 
-### Aplicar un cambio a mano
+### 4.5 Aplicar un cambio a mano
 
 Evitarlo: todo cambio de infraestructura entra por un PR y lo aplica el pipeline. Si hace falta igual:
 
@@ -312,7 +382,7 @@ terraform apply dev.tfplan
 
 Guardar el plan con `-out` hace que el `apply` haga exactamente lo que se revisó, sin volver a calcularlo. Leer el plan antes del `apply`: buscar `to change` o `to destroy` inesperados. Los `*.tfplan` están en el `.gitignore` porque guardan los valores en texto plano ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). El próximo merge a `main` vuelve a aplicar lo que está en el repositorio: un cambio hecho a mano (o desde la consola de AWS) que no esté en `main` se pierde.
 
-### Desplegar un ambiente desde cero
+### 4.6 Desplegar un ambiente desde cero
 
 Para levantar un ambiente nuevo o rearmar todo en otra cuenta. Es el orden que se siguió el 04/12 para crear test y prod ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). En la cuenta actual, los pasos 1 a 3 ya están hechos, y los pasos 4 a 6 ya se hicieron en los tres ambientes.
 
@@ -336,7 +406,7 @@ terraform init
 terraform apply          # crea los 6 repositorios tero-<servicio>
 ```
 
-**3. Secrets y variables de GitHub Actions** (una vez por repositorio): ver [5. Pipeline](#5-pipeline-secrets-y-variables-de-github-actions).
+**3. Secrets y variables de GitHub Actions** (una vez por repositorio): ver [8.6 Pipeline](#86-pipeline-secrets-y-variables-de-github-actions).
 
 **4. Infraestructura base del ambiente.** El `.tfvars` del ambiente tiene que tener en `true` `enable_nat_gateway`, `enable_rds` y `enable_redis` (por PR, como cualquier cambio). Después:
 
@@ -348,9 +418,9 @@ terraform plan -var-file=envs/test.tfvars -out=test.tfplan
 terraform apply test.tfplan
 ```
 
-Este es el **único** `apply` sin `image_tag`, porque el ambiente todavía no tiene services: crea la red, el NAT, el ALB, el cluster, la base, Redis, los log groups, las alarmas y el secreto de admin vacío. RDS tarda unos 10 minutos.
+En este procedimiento, es el **único** `apply` sin `image_tag`, porque el ambiente todavía no tiene services: crea la red, el NAT, el ALB, el cluster, la base, Redis, los log groups, las alarmas, la Lambda de alertas y los secretos vacíos (admin y webhook de Discord). RDS tarda unos 10 minutos.
 
-**5. Cargar el secreto de admin.** Terraform lo crea vacío para que el valor no quede en el state ([ADR-0027](docs/adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)). Sin este paso admin no arranca. Correrlo en CloudShell (trae `jq` y `openssl`):
+**5. Cargar los secretos.** Terraform lo crea vacío para que el valor no quede en el state ([ADR-0027](docs/adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)). Sin este paso admin no arranca. Correrlo en CloudShell (trae `jq` y `openssl`):
 
 ```bash
 read -s -p "Contraseña del admin: " ADMIN_PASSWORD; echo
@@ -362,6 +432,14 @@ unset ADMIN_PASSWORD JWT_SECRET
 ```
 
 `read -s` no muestra la contraseña ni la guarda en el historial. `jq` arma el JSON desde las variables y lo pasa por la entrada estándar (`file:///dev/stdin`), así la contraseña tampoco aparece como argumento de ningún comando, donde la podría ver otro proceso de la máquina ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)).
+
+Lo mismo con la URL del webhook de Discord de la Lambda de alertas: Terraform crea el secreto `tero-<env>/discord-webhook` vacío y, hasta cargarlo, cada alarma termina en un error de la Lambda. Es la misma URL en los tres ambientes ([ADR-0040](docs/adr/ADR-0040-lambda-de-alertas-con-terraform.md)):
+
+```bash
+read -s -p "URL del webhook de Discord: " URL; echo
+aws secretsmanager put-secret-value --secret-id tero-test/discord-webhook --secret-string "$URL"
+unset URL
+```
 
 **6. Crear las bases `catalogdb` y `cartdb` (una vez por ambiente).** Lo hace `init-db.sql`, desde una tarea de ECS que corre y termina ([ADR-0026](docs/adr/ADR-0026-postgres-en-rds.md)). Terraform deja el comando armado:
 
@@ -385,7 +463,7 @@ terraform apply test.tfplan
 
 **8. Probar:** abrir la URL del ambiente (`terraform output -raw alb_url`), hacer una compra en la tienda y entrar al admin con el usuario `admin` y la contraseña del paso 5.
 
-### Volver a una versión anterior
+### 4.7 Volver a una versión anterior
 
 | Forma | Cuándo | Cómo |
 |---|---|---|
@@ -402,15 +480,15 @@ aws ecr describe-images --repository-name tero-catalog \
   --query 'sort_by(imageDetails,&imagePushedAt)[].[imageTags[0],imagePushedAt]' --output table
 ```
 
-### Prender y apagar recursos
+### 4.8 Prender y apagar recursos
 
-El NAT, RDS, Redis y Container Insights cobran por hora (unos USD 3 por día por ambiente). La cuenta está en el plan pago, con un **límite de gasto de USD 100 por mes** y alertas por mail al 50, 75 y 90 %: si se llega al límite, AWS pausa todos los recursos, prod incluido ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md), [ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). Se prenden y se apagan con los `enable_*` del `.tfvars` (ver [4. En AWS: valores por ambiente](#4-en-aws-valores-por-ambiente-tfvars)), **siempre con un PR**: el pipeline aplica el `.tfvars` de dev en cada merge, así que lo que se apague a mano se vuelve a prender en el próximo merge.
+El NAT, RDS, Redis y Container Insights cobran por hora (unos USD 3 por día por ambiente). La cuenta está en el plan pago, con un **límite de gasto de USD 100 por mes** y alertas por mail al 50, 75 y 90 %: si se llega al límite, AWS pausa todos los recursos, prod incluido ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md), [ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). Se prenden y se apagan con los `enable_*` del `.tfvars` (ver [8.5 En AWS: valores por ambiente](#85-en-aws-valores-por-ambiente-tfvars)), **siempre con un PR**: el pipeline aplica el `.tfvars` de dev en cada merge, así que lo que se apague a mano se vuelve a prender en el próximo merge.
 
 - **Sin NAT** (`enable_nat_gateway = false`), las tareas no pueden bajar imágenes, leer secretos ni mandar logs ([ADR-0010](docs/adr/ADR-0010-salida-internet-subredes-privadas.md)).
-- **Sin RDS** (`enable_rds = false`) no se crean los services, y **se borra la base con sus datos** (en dev y test no queda snapshot). Al volver a prenderla, repetir el paso 6 de [Desplegar un ambiente desde cero](#desplegar-un-ambiente-desde-cero) (crear `catalogdb` y `cartdb`). El secreto de admin no se borra: no depende de `enable_rds`.
+- **Sin RDS** (`enable_rds = false`) no se crean los services, y **se borra la base con sus datos** (en dev y test no queda snapshot). En prod no se puede: la base tiene protección contra borrado. Al volver a prenderla, repetir el paso 6 de [4.6 Desplegar un ambiente desde cero](#46-desplegar-un-ambiente-desde-cero) (crear `catalogdb` y `cartdb`). El secreto de admin no se borra: no depende de `enable_rds`.
 - **Sin Redis** (`enable_redis = false`) no se crea checkout.
 
-## Comandos útiles
+## 5. Comandos útiles
 
 ```bash
 # Reconstruir y reiniciar un servicio después de cambiar su código
@@ -423,11 +501,11 @@ docker compose logs -f <servicio>
 docker compose ps -a
 ```
 
-Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#cómo-levantar-tero-en-local).
+Para detener los servicios, ver [3.8 Detener los servicios](#38-detener-los-servicios).
 
 ---
 
-## Arquitectura de microservicios
+## 6. Arquitectura de microservicios
 
 ```
           ┌──────────────────────────────────────────────────┐
@@ -466,7 +544,7 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
           └──────────────────────────────────────────────────┘
 ```
 
-### Flujo de comunicación
+### 6.1 Flujo de comunicación
 
 | Origen     | Destino    | Protocolo | Descripción                              |
 |------------|------------|-----------|------------------------------------------|
@@ -483,7 +561,7 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
 
 ---
 
-## Tecnologías por servicio
+## 7. Tecnologías por servicio
 
 | Servicio     | Lenguaje       | Framework        | Runtime         | Persistencia      | Puerto externo |
 |--------------|----------------|------------------|-----------------|-------------------|----------------|
@@ -496,7 +574,7 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
 | **db**       | —              | PostgreSQL 16    | —               | —                 | —              |
 | **redis**    | —              | Redis 7          | Alpine Linux    | —                 | —              |
 
-### Dependencias clave
+### 7.1 Dependencias clave
 
 | Servicio     | Dependencias destacadas                                               |
 |--------------|-----------------------------------------------------------------------|
@@ -507,7 +585,7 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
 | **ui**       | `express`, `http-proxy-middleware`                                    |
 | **admin**    | `express`, `pg`, `jsonwebtoken`, `cookie-parser`                      |
 
-### Notas de build
+### 7.2 Notas de build
 
 - **catalog se compila sin CGO**, para que el binario sea estático y la imagen pueda ser distroless. Por eso no funciona su modo de persistencia `in-memory`, que usa SQLite y necesita CGO: catalog siempre usa PostgreSQL, en local y en AWS ([ADR-0020](docs/adr/ADR-0020-imagenes-multi-stage-minimas-no-root.md)). orders no usa SQLite.
 - **checkout usa el Yarn 4 del repositorio** (`.yarn/releases/`, indicado en `src/checkout/.yarnrc.yml`), con dos protecciones contra paquetes maliciosos:
@@ -518,23 +596,23 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
 
 ---
 
-## Variables de entorno
+## 8. Variables de entorno
 
 Los servicios reciben las mismas variables en local y en AWS; lo que cambia es de dónde sale cada valor. En ningún caso hay secretos en el repositorio:
 
 | Dónde | Valores que no son secretos | Secretos |
 |---|---|---|
-| **Local** (Docker Compose) | `docker-compose.yml` ([2](#2-valores-fijos-en-docker-composeyml)) | Archivo `.env` de cada persona ([1](#1-secretos-archivo-env)) |
-| **AWS**, servicios de ECS | Task definitions que arma Terraform en [`infra/services.tf`](infra/services.tf) ([3](#3-en-aws-variables-de-los-servicios)) | AWS Secrets Manager ([3](#3-en-aws-variables-de-los-servicios)) |
-| **AWS**, infraestructura | `infra/envs/<ambiente>.tfvars` ([4](#4-en-aws-valores-por-ambiente-tfvars)) | No hay: los `.tfvars` no tienen secretos |
-| **Pipeline** (GitHub Actions) | Variables del repositorio ([5](#5-pipeline-secrets-y-variables-de-github-actions)) | Secrets del repositorio ([5](#5-pipeline-secrets-y-variables-de-github-actions)) |
+| **Local** (Docker Compose) | `docker-compose.yml` ([8.2](#82-valores-fijos-en-docker-composeyml)) | Archivo `.env` de cada persona ([8.1](#81-secretos-archivo-env)) |
+| **AWS**, servicios de ECS | Task definitions que arma Terraform en [`infra/services.tf`](infra/services.tf) ([8.3](#83-en-aws-variables-de-los-servicios)) | AWS Secrets Manager ([8.3](#83-en-aws-variables-de-los-servicios)) |
+| **AWS**, infraestructura | `infra/envs/<ambiente>.tfvars` ([8.5](#85-en-aws-valores-por-ambiente-tfvars)) | No hay: los `.tfvars` no tienen secretos |
+| **Pipeline** (GitHub Actions) | Variables del repositorio ([8.6](#86-pipeline-secrets-y-variables-de-github-actions)) | Secrets del repositorio ([8.6](#86-pipeline-secrets-y-variables-de-github-actions)) |
 
 Para correr Tero en local alcanza con los dos primeros grupos:
 
 1. **Secretos**: los completa cada persona en un archivo `.env` (no se sube al repositorio).
 2. **Valores fijos**: ya están en `docker-compose.yml` y no hace falta tocarlos para correr Tero en local.
 
-### 1. Secretos (archivo `.env`)
+### 8.1 Secretos (archivo `.env`)
 
 El archivo [`.env.example`](.env.example) es la plantilla. Copiarlo y completar los valores:
 
@@ -564,7 +642,7 @@ Tener en cuenta:
 - **Cambiar `DB_PASSWORD` después del primer arranque no alcanza:** PostgreSQL solo toma la contraseña cuando crea la base por primera vez. Para que use la nueva hay que borrar el volumen con `docker compose down -v` (**esto borra todos los datos**) y volver a levantar.
 - Cambiar `ADMIN_JWT_SECRET` invalida las sesiones abiertas del admin: hay que volver a iniciar sesión.
 
-### 2. Valores fijos (en `docker-compose.yml`)
+### 8.2 Valores fijos (en `docker-compose.yml`)
 
 Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `ADMIN_*` se toman del `.env`.
 
@@ -637,7 +715,7 @@ Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `AD
 
 Los nombres `db`, `redis`, `catalog`, etc. son los nombres de los servicios en `docker-compose.yml`: dentro de la red de Compose cada contenedor encuentra a los otros por ese nombre.
 
-### 3. En AWS: variables de los servicios
+### 8.3 En AWS: variables de los servicios
 
 En AWS no hay `.env`. Cada servicio de ECS recibe sus variables desde su task definition, que Terraform arma en [`infra/services.tf`](infra/services.tf) en dos bloques:
 
@@ -654,24 +732,24 @@ Los nombres de las variables son los mismos que en local. Lo que cambia es esto:
 | catalog, orders | `RETAIL_*_PERSISTENCE_SSLMODE` | `require` | RDS exige conexiones cifradas |
 | carts | `PGSSLMODE` | `require` | Ídem |
 | admin | `PGSSLMODE` | `no-verify` | Ídem: con `require`, la librería `pg` además valida el certificado de RDS y falla |
-| admin | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_JWT_SECRET` | Bloque `secrets` | Secreto `tero-<env>/admin` (JSON con `username`, `password` y `jwt_secret`). Terraform lo crea vacío y el valor se carga por CLI (ver [Despliegue en AWS](#despliegue-en-aws)); su ARN está en el output `admin_secret_arn` |
+| admin | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_JWT_SECRET` | Bloque `secrets` | Secreto `tero-<env>/admin` (JSON con `username`, `password` y `jwt_secret`). Terraform lo crea vacío y el valor se carga por CLI (ver [4. Despliegue en AWS](#4-despliegue-en-aws)); su ARN está en el output `admin_secret_arn` |
 | checkout | `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL` | `rediss://<endpoint de ElastiCache>:6379` | Redis en ElastiCache, cifrado en tránsito (por eso `rediss`) ([ADR-0030](docs/adr/ADR-0030-redis-en-elasticache.md)); output `redis_url` |
 | ui, checkout | `RETAIL_UI_ENDPOINTS_*`, `RETAIL_CHECKOUT_ENDPOINTS_ORDERS` | Iguales que en local (`http://catalog:8080`, …) | Service Connect resuelve los nombres de los servicios dentro del cluster, como lo hace Compose en local ([ADR-0033](docs/adr/ADR-0033-servicios-ecs-con-service-connect.md)) |
 
 `GIN_MODE` (catalog y orders) y `PORT` (carts) tienen el mismo valor que en local.
 
-#### Lambda de alertas
+### 8.4 En AWS: variables de la Lambda de alertas
 
-La Lambda de [`lambda/alertas/`](lambda/alertas/README.md) recibe estas variables cuando se crea en AWS ([ADR-0031](docs/adr/ADR-0031-lambda-de-alertas-a-discord.md)):
+La Lambda `tero-<env>-alertas` ([`lambda/alertas/`](lambda/alertas/README.md)) recibe estas variables, que arma Terraform en el módulo `infra/modules/alertas` ([ADR-0031](docs/adr/ADR-0031-lambda-de-alertas-a-discord.md), [ADR-0040](docs/adr/ADR-0040-lambda-de-alertas-con-terraform.md)):
 
 | Variable | Para qué | Valor |
 |---|---|---|
-| `WEBHOOK_SECRET_ARN` | Dónde leer la URL del webhook de Discord | ARN del secreto `tero-<env>/discord-webhook` (la URL es secreta: permite publicar en el canal) |
+| `WEBHOOK_SECRET_ARN` | Dónde leer la URL del webhook de Discord | ARN del secreto `tero-<env>/discord-webhook` (la URL es secreta: permite publicar en el canal). El valor se carga por CLI: ver [4.6 Desplegar un ambiente desde cero](#46-desplegar-un-ambiente-desde-cero), paso 5 |
 | `AMBIENTE` | Se muestra en cada mensaje | `dev`, `test` o `prod` |
-| `RUNBOOK_URL` | Link "Qué hacer" de cada mensaje | URL del procedimiento de respuesta a las alarmas (no es secreta: es un archivo público del repositorio) |
+| `RUNBOOK_URL` | Link "Qué hacer" de cada mensaje | `https://github.com/Obligatorio-DevOps-ORT/Tero/blob/main/docs/procedimientos-alarmas.md` (no es secreta: es un archivo público del repositorio) |
 | `DISCORD_WEBHOOK_URL` | **Solo para probar en local**: la URL directa, sin Secrets Manager | No se define en AWS |
 
-### 4. En AWS: valores por ambiente (`.tfvars`)
+### 8.5 En AWS: valores por ambiente (`.tfvars`)
 
 La misma configuración de Terraform crea los tres ambientes. Lo que cambia entre ellos está en [`infra/envs/`](infra/envs/) ([ADR-0009](docs/adr/ADR-0009-tfvars-por-ambiente.md)). Test es liviano: prende solo lo que necesitan los services y deja el resto en los valores por defecto, para poder bajarlo y recrearlo sin trabas; prod suma las protecciones contra borrado, los backups y Container Insights ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). Los valores entre paréntesis no están en el archivo: son el valor por defecto de [`infra/variables.tf`](infra/variables.tf).
 
@@ -692,11 +770,11 @@ La misma configuración de Terraform crea los tres ambientes. Lo que cambia entr
 | `alb_deletion_protection` | Impide borrar el load balancer | (`false`) | (`false`) | `true` |
 | `aws_region` | Región de AWS | (`us-east-2`) | (`us-east-2`) | (`us-east-2`) |
 
-Los `enable_*` cobran por hora: ver [Prender y apagar recursos](#prender-y-apagar-recursos).
+Los `enable_*` cobran por hora: ver [4.8 Prender y apagar recursos](#48-prender-y-apagar-recursos).
 
-`image_tag` no está en ningún `.tfvars`: es el tag de las imágenes que despliegan los services (el SHA del commit) y se pasa con `-var image_tag=<SHA>`. El pipeline lo pasa solo; **en un `terraform apply` manual hay que pasarlo siempre**, porque sin él Terraform borra los services ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md); ver [Despliegue en AWS](#despliegue-en-aws)).
+`image_tag` no está en ningún `.tfvars`: es el tag de las imágenes que despliegan los services (el SHA del commit) y se pasa con `-var image_tag=<SHA>`. El pipeline lo pasa solo; **en un `terraform apply` manual hay que pasarlo siempre**, porque sin él Terraform borra los services ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md); ver [4. Despliegue en AWS](#4-despliegue-en-aws)).
 
-### 5. Pipeline: secrets y variables de GitHub Actions
+### 8.6 Pipeline: secrets y variables de GitHub Actions
 
 Se configuran en GitHub, en **Settings → Secrets and variables → Actions**. Lo secreto va en **Secrets** (GitHub lo oculta en los logs) y lo demás en **Variables**, a la vista del equipo ([ADR-0015](docs/adr/ADR-0015-credenciales-aws-ci.md)).
 
@@ -712,7 +790,7 @@ Además, el repositorio tiene los environments `dev`, `test` y `prod` (**Setting
 
 ---
 
-## Estructura del repositorio
+## 9. Estructura del repositorio
 
 ```
 Tero/
@@ -732,7 +810,7 @@ Tero/
 ├── infra/                      # Infraestructura como código (Terraform)
 │   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
 │   ├── global/                 # Recursos compartidos entre ambientes (repositorios ECR)
-│   ├── modules/                # Módulos reutilizables (red, ALB, cluster y services de ECS, ECR, RDS, Redis, secretos, logs, alarmas, dashboard)
+│   ├── modules/                # Módulos reutilizables (red, ALB, cluster y services de ECS, ECR, RDS, Redis, secretos, logs, alarmas, Lambda de alertas, dashboard)
 │   └── *.tf                    # Configuración raíz de cada ambiente (un workspace por ambiente)
 ├── lambda/
 │   └── alertas/                # Python - Lambda que recibe las alarmas (SNS) y avisa en Discord
@@ -745,8 +823,8 @@ Tero/
 │   └── admin/                  # TypeScript/Express - Panel de administración
 ├── tests/
 │   └── postman/                # Colección de Postman con el flujo de compra (Newman la corre en el CI contra dev)
-├── .env.example                # Plantilla de variables de entorno (copiar a .env; ver "Variables de entorno")
-├── .gitattributes              # Fuerza fin de línea LF en init-db.sql (lo lee Terraform)
+├── .env.example                # Plantilla de variables de entorno (copiar a .env; ver "8. Variables de entorno")
+├── .gitattributes              # Fuerza fin de línea LF en init-db.sql y en el código de la Lambda (los lee Terraform)
 ├── .gitignore                  # Excluye .env, el estado y los planes de Terraform y los reportes locales (Semgrep, Newman)
 ├── .gitleaks.toml              # Configuración del escaneo de secretos
 ├── docker-compose.yml          # Levanta los 8 contenedores en local
