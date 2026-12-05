@@ -137,3 +137,22 @@ resource "aws_ecs_task_definition" "init_db" {
     }
   }])
 }
+
+module "alarms" {
+  source = "./modules/alarms"
+
+  name = "tero-${var.env}"
+  # Los 6 services de infra/services.tf. Con [*], un service que no se crea (count = 0, por ejemplo sin image_tag)
+  # da una lista vacia y no tiene alarma. Si se agrega un service nuevo, sumarlo aca
+  services = toset(concat(
+    module.catalog[*].service_name,
+    module.cart[*].service_name,
+    module.orders[*].service_name,
+    module.checkout[*].service_name,
+    module.ui[*].service_name,
+    module.admin[*].service_name,
+  ))
+  cluster_name      = module.ecs_cluster.cluster_name
+  alb_arn_suffix    = module.alb.arn_suffix
+  enable_sin_tareas = var.enable_container_insights
+}

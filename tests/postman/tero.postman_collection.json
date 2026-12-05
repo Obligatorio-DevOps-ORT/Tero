@@ -2,9 +2,7 @@
   "info": {
     "_postman_id": "4ae71f11-a65d-4a50-9485-d1c50469b755",
     "name": "Tero",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "47459416",
-    "_collection_link": "https://go.postman.co/collection/47459416-4ae71f11-a65d-4a50-9485-d1c50469b755?source=collection_link"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
