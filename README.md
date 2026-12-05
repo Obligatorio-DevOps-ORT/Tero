@@ -92,7 +92,7 @@ Además hace falta acceso a la cuenta AWS del equipo: ver [2.3 Acceso a la cuent
 La infraestructura está en una cuenta AWS propia del equipo, en la región `us-east-2` ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md)).
 
 1. **Acceso propio a la consola.** Infra invita a cada integrante desde **Configuración → Equipo** de la consola. Se entra con un **AWS Builder ID** personal (gratis, sin cuenta de AWS ni tarjeta), con acceso de administrador al proyecto y sin acceso a la facturación. Las invitaciones vencen a los 14 días: hay que aceptarlas a tiempo. Así no se comparte la credencial raíz de la cuenta y cada acción queda registrada a nombre de quien la hizo.
-2. **AWS CloudShell** (el ícono `>_` de la barra superior de la consola) es una terminal en el navegador con el AWS CLI, `jq` y `openssl` ya instalados, que usa la sesión de la consola: no necesita claves. Alcanza para todos los comandos `aws` de este README.
+2. **AWS CloudShell** (el ícono `>_` de la barra superior de la consola) es una terminal en el navegador con el AWS CLI, `jq` y `openssl` ya instalados, que usa la sesión de la consola: no necesita claves. Alcanza para todos los comandos `aws` de este README. **Usa la región elegida arriba a la derecha de la consola, que tiene que ser Ohio (`us-east-2`)**: en otra región los comandos no encuentran los recursos de Tero.
 3. **Para usar el AWS CLI o Terraform desde la PC** hacen falta, además, claves de acceso de un usuario de IAM:
 
    ```bash
@@ -302,18 +302,22 @@ Si la imagen nueva no arranca, el *circuit breaker* de ECS vuelve solo a la vers
 
 ### 4.2 Ver el ambiente
 
-Estos comandos no cambian nada. Funcionan desde AWS CloudShell o desde la PC con el AWS CLI configurado (ver [2.3 Acceso a la cuenta de AWS](#23-acceso-a-la-cuenta-de-aws)). Para otro ambiente, cambiar `dev` por `test` o `prod`:
+Estos comandos no cambian nada. Funcionan desde AWS CloudShell o desde la PC con el AWS CLI configurado (ver [2.3 Acceso a la cuenta de AWS](#23-acceso-a-la-cuenta-de-aws)). En CloudShell, la región de la consola tiene que ser Ohio (`us-east-2`). Para otro ambiente, cambiar `dev` por `test` o `prod`:
 
 ```bash
 # URL del ambiente: buscar el load balancer tero-dev-alb
 aws elbv2 describe-load-balancers --names tero-dev-alb --query 'LoadBalancers[0].DNSName' --output text
-# → abrir http://<ese DNS> (tienda) y http://<ese DNS>/admin (panel de administración)
+# → tero-dev-alb-<número>.us-east-2.elb.amazonaws.com
+#   abrir http://<ese DNS> (tienda) y http://<ese DNS>/admin (panel de administración)
 
 # Estado de los 6 services: tareas deseadas y corriendo
 aws ecs describe-services --cluster tero-dev \
   --services catalog cart orders checkout ui admin \
   --query 'services[].[serviceName,desiredCount,runningCount]' --output table
+# → una fila por service: nombre, tareas deseadas y tareas corriendo (todo bien: 1 y 1)
 ```
+
+Si un service muestra menos tareas corriendo que deseadas, o `LoadBalancerNotFound` aparece en el primer comando, ver [`docs/procedimientos-alarmas.md`](docs/procedimientos-alarmas.md) (en el segundo caso, revisar primero la región). Verificado en dev el 05/12/2026: los 6 services con 1 tarea deseada y 1 corriendo.
 
 Desde Terraform (con el workspace del ambiente seleccionado, ver [4.4 Preparar Terraform en la PC](#44-preparar-terraform-en-la-pc)), `terraform output` muestra todos los datos del ambiente: `alb_url`, `ecs_cluster_name`, `log_group_names`, `dashboard_url`, etc.
 
