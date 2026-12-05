@@ -86,7 +86,7 @@ Un módulo nuevo, `infra/modules/alarms`, con:
   - **Umbrales pensados para el tráfico de dev.** Con tráfico real habría que revisarlos.
 - **Qué haría cambiar esta decisión:** tráfico real en prod (pasar a porcentaje de 5xx), la exigencia de cifrar todo con KMS propia, o pasar a otra solución de métricas (Prometheus y Grafana).
 - **Pendientes:**
-  - Si se agrega un servicio nuevo en `infra/services.tf`, sumarlo a la lista de `services` del módulo `alarms` (`infra/main.tf`).
+  - Si se agrega un servicio nuevo en `infra/services.tf`, sumarlo a `local.ecs_service_names` en `infra/main.tf` (desde S4-06 la lista está ahí y la comparten las alarmas y el dashboard, [ADR-0037](ADR-0037-metricas-y-dashboard-de-cloudwatch.md)).
   - S4-09: suscribir la Lambda al tema.
   - S4-13: un procedimiento de respuesta por alarma (`RUNBOOK_URL` de la Lambda).
   - S5-02: disparar una alarma con `aws cloudwatch set-alarm-state` y guardar la evidencia.

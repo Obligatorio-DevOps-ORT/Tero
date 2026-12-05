@@ -58,6 +58,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0031](ADR-0031-lambda-de-alertas-a-discord.md) | Lambda de alertas: CloudWatch → SNS → Lambda → Discord, con el webhook en Secrets Manager | Aceptada, con un punto pendiente |
 | [ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md) | Despliegue a dev con `terraform apply` desde el pipeline y la imagen del commit | Aceptada |
 | [ADR-0035](ADR-0035-alarmas-de-cloudwatch.md) | Dos alarmas de CloudWatch (servicio sin tareas y 5xx del ALB) que avisan por un tema SNS | Aceptada |
+| [ADR-0037](ADR-0037-metricas-y-dashboard-de-cloudwatch.md) | Métricas por servicio con Container Insights y un dashboard de CloudWatch en Terraform | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
