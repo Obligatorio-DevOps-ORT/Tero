@@ -1,9 +1,9 @@
-# ADR-0037: Test y prod: test liviano, NAT fijo, primer despliegue sin imagen, cuenta en el plan pago y prod hibernado hasta la defensa
+# ADR-0038: Test y prod: test liviano, NAT fijo, primer despliegue sin imagen, cuenta en el plan pago y prod hibernado hasta la defensa
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-04
 - **Decisores:** @Mariocgf
-- **Tarea / PRs:** S4-01 (#53)
+- **Tarea / PRs:** S4-01 (#53), PR #154
 
 ## Contexto
 

@@ -48,7 +48,7 @@ Ningún otro integrante del equipo estaba usando recursos de AWS.
 - **AWS Budgets:** presupuesto mensual de USD 50 ("My Monthly Cost Budget", desde el 01/11/2026), con alerta por mail al llegar al monto. Excluye créditos y reembolsos, así que mide el consumo real aunque lo paguen los créditos.
 - **Regla de uso:** los ambientes se prenden para trabajar o demostrar y se apagan después: NAT con `enable_nat_gateway` (ADR-0010) y services en `desired_count = 0` (ADR-0016).
 
-> **Actualización (2026-12-04):** la cuenta pasó al **plan pago**. El plan gratuito admite como máximo 2 instancias de RDS y 1 día de backups, y prod necesitaba la tercera instancia (ver [ADR-0037](ADR-0037-ambientes-test-y-prod.md)). Los créditos que quedan se siguen aplicando a las facturas, pero lo que los supere se cobra a la tarjeta y la cuenta ya no se cierra sola al terminarse. Hay un límite de gasto mensual de USD 100, con alertas al 50, 75 y 90 %. La cuenta propia, la región y el backend no cambian.
+> **Actualización (2026-12-04):** la cuenta pasó al **plan pago**. El plan gratuito admite como máximo 2 instancias de RDS y 1 día de backups, y prod necesitaba la tercera instancia (ver [ADR-0038](ADR-0038-ambientes-test-y-prod.md)). Los créditos que quedan se siguen aplicando a las facturas, pero lo que los supere se cobra a la tarjeta y la cuenta ya no se cierra sola al terminarse. Hay un límite de gasto mensual de USD 100, con alertas al 50, 75 y 90 %. La cuenta propia, la región y el backend no cambian.
 
 ## Consecuencias
 
@@ -60,7 +60,7 @@ Ningún otro integrante del equipo estaba usando recursos de AWS.
 
 **Negativas y riesgos aceptados**
 
-- **El presupuesto es finito y tiene fecha.** El vencimiento (12/05/2027) queda lejos, pero los créditos se pueden agotar antes: si pasa antes de la entrega (07/12) o de la defensa (08 al 18/12), Tero deja de funcionar y no se puede mostrar. Funciona como una tarjeta prepaga: no genera deuda, pero sin saldo no hay servicio. El NAT Gateway es el mayor consumo (ver ADR-0010). *Desde el 2026-12-04, con el plan pago, el servicio ya no se corta: se cobra a la tarjeta (ver [ADR-0037](ADR-0037-ambientes-test-y-prod.md)).*
+- **El presupuesto es finito y tiene fecha.** El vencimiento (12/05/2027) queda lejos, pero los créditos se pueden agotar antes: si pasa antes de la entrega (07/12) o de la defensa (08 al 18/12), Tero deja de funcionar y no se puede mostrar. Funciona como una tarjeta prepaga: no genera deuda, pero sin saldo no hay servicio. El NAT Gateway es el mayor consumo (ver ADR-0010). *Desde el 2026-12-04, con el plan pago, el servicio ya no se corta: se cobra a la tarjeta (ver [ADR-0038](ADR-0038-ambientes-test-y-prod.md)).*
 - **La cuenta depende de una sola persona.** Los demás integrantes no tienen acceso a la consola. Si el dueño no está disponible en la defensa, nadie más puede operar desde la consola. *Resuelto el 2026-12-04 (ver "Pendientes").*
 - **Región `us-east-2`.** `cart` tiene `us-east-1` fijo en `dynamodb_service.py`. No afecta mientras se use Postgres, pero hay que tenerlo presente.
 - **Volver al Learner Lab no es solo cambiar el bucket.** Habría que:
@@ -79,7 +79,7 @@ Ningún otro integrante del equipo estaba usando recursos de AWS.
 
 - **Hecho (2026-12-04): acceso del equipo a la consola.** Romina y Nicolás fueron invitados desde "Configuración → Equipo" de la consola, que ya no ofrece crear usuarios de IAM con consola para personas. Entran con un AWS Builder ID propio (gratis, sin cuenta de AWS ni tarjeta), con acceso de administrador al proyecto Tero y sin acceso a la facturación. No se comparte la credencial raíz, que puede cerrar la cuenta o cambiar cualquier configuración. Las invitaciones vencen a los 14 días (18/12): hay que aceptarlas antes de la defensa.
 - **Verificar el segundo mail del presupuesto:** la consola muestra "1/2 emails verified", así que uno de los destinatarios no recibe las alertas.
-- **Hecho (2026-12-04): alertas más tempranas.** Con el plan pago, el límite de gasto de USD 100 avisa por mail al 50, 75 y 90 %, además del presupuesto de USD 50 ([ADR-0037](ADR-0037-ambientes-test-y-prod.md)).
+- **Hecho (2026-12-04): alertas más tempranas.** Con el plan pago, el límite de gasto de USD 100 avisa por mail al 50, 75 y 90 %, además del presupuesto de USD 50 ([ADR-0038](ADR-0038-ambientes-test-y-prod.md)).
 - Revisar los créditos restantes en cada reunión semanal, sobre todo cuando se levanten RDS, ElastiCache y el NAT.
 - Documentar en el README el `terraform init -reconfigure` que hace falta cuando cambia el bucket del backend.
 - Cerrar S1-08 (prueba en Learner Lab).

@@ -62,7 +62,7 @@ Restricción: créditos limitados del plan gratuito.
 
 ## Excepción en test (2026-12-04)
 
-- **Tarea:** S4-01, test y prod (issue #53) y [ADR-0037](ADR-0037-ambientes-test-y-prod.md)
+- **Tarea:** S4-01, test y prod (issue #53) y [ADR-0038](ADR-0038-ambientes-test-y-prod.md)
 - **Qué cambia:** `test.tfvars` pone `enable_container_insights = true`.
 - **Por qué:** la alarma "servicio sin tareas" se crea solo con Container Insights (`enable_sin_tareas = var.enable_container_insights`, `infra/main.tf:157`). Test es el paso anterior a prod en la promoción (S4-03): con Insights apagado, esa alarma existiría por primera vez directamente en prod.
 - **Por qué en `test.tfvars` y no con `-var`:** la promoción aplica con el `.tfvars` del ambiente ([ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)), así que un `-var` se perdería en el primer `apply` del pipeline.

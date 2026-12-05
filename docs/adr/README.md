@@ -41,7 +41,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0032](ADR-0032-alb-con-ruteo-por-path.md) | Un ALB por ambiente, con admin ruteado por path en el mismo listener | Aceptada |
 | [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) | Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin | Aceptada |
 | [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md) | Los otros 5 servicios en ECS: SSL según el driver, estrategia de capacity providers declarada y clientes de Service Connect después de los servidores | Aceptada |
-| [ADR-0037](ADR-0037-ambientes-test-y-prod.md) | Test y prod: test liviano, NAT fijo, primer despliegue sin imagen, cuenta en el plan pago y prod hibernado hasta la defensa | Aceptada |
+| [ADR-0038](ADR-0038-ambientes-test-y-prod.md) | Test y prod: test liviano, NAT fijo, primer despliegue sin imagen, cuenta en el plan pago y prod hibernado hasta la defensa | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 
