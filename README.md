@@ -252,7 +252,34 @@ aws ecs describe-services --cluster tero-dev \
   --query 'services[].[serviceName,desiredCount,runningCount]' --output table
 ```
 
-Desde Terraform (con el workspace del ambiente seleccionado, ver el paso siguiente), `terraform output` muestra todos los datos del ambiente: `alb_url`, `ecs_cluster_name`, `log_group_names`, etc.
+Desde Terraform (con el workspace del ambiente seleccionado, ver el paso siguiente), `terraform output` muestra todos los datos del ambiente: `alb_url`, `ecs_cluster_name`, `log_group_names`, `dashboard_url`, etc.
+
+### Logs, métricas y alertas
+
+Todo está en **CloudWatch**, en la región `us-east-2`. La evidencia de que funciona, con capturas, está en [`docs/observabilidad/`](docs/observabilidad/README.md).
+
+**Logs.** Cada servicio escribe una línea JSON por evento, con los campos `time`, `level`, `msg` y `service`, y en cada request además `method`, `path`, `status` y `duration_ms` ([ADR-0023](docs/adr/ADR-0023-formato-comun-de-logs.md)). Los 6 servicios mandan sus logs a CloudWatch Logs, cada uno a su log group `/ecs/tero-<env>/<servicio>`, por ejemplo `/ecs/tero-dev/catalog`. Se guardan 7 días en dev y test y 30 días en prod ([ADR-0024](docs/adr/ADR-0024-logs-en-cloudwatch.md)). Para buscar: **CloudWatch → Logs Insights**, elegir uno o varios log groups y correr una consulta. Por ejemplo, los errores 5xx de la última hora:
+
+```
+filter msg = "request" and status >= 500
+| fields @timestamp, service, method, path, status, duration_ms
+| sort @timestamp desc
+```
+
+Más consultas en [Logs centralizados](docs/observabilidad/README.md#logs-centralizados). Ojo: el log group de cart es `/ecs/tero-<env>/cart`, pero en el JSON el campo `service` dice `carts`, que es el nombre del servicio en la red.
+
+**Métricas y dashboard.** Container Insights publica CPU, memoria y red por servicio. El dashboard **`tero-<env>`** (CloudWatch → Dashboards; link directo con `terraform output dashboard_url`) muestra en una pantalla el estado de las alarmas, las tareas corriendo, los errores 5xx, la CPU y la memoria por servicio, y los requests y el tiempo de respuesta del ALB ([ADR-0037](docs/adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md)). Existe en dev y prod; test no tiene Container Insights ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)).
+
+**Alarmas** ([ADR-0035](docs/adr/ADR-0035-alarmas-de-cloudwatch.md)):
+
+| Alarma | Se dispara cuando | Dónde |
+|---|---|---|
+| `tero-<env>-<servicio>-sin-tareas` | Un servicio no tiene ninguna tarea corriendo durante 2 minutos | Donde está Container Insights (dev y prod) |
+| `tero-<env>-alb-5xx` | Hay 5 o más errores 5xx en 5 minutos (de los servicios o del propio ALB) | Los tres ambientes |
+
+Las dos publican en el tema SNS `tero-<env>-alertas`, también cuando vuelven a OK. Qué hacer cuando se dispara cada una: [`docs/procedimientos-alarmas.md`](docs/procedimientos-alarmas.md).
+
+El aviso al canal `#alertas` de Discord lo hace la Lambda de [`lambda/alertas/`](lambda/alertas/README.md) ([ADR-0031](docs/adr/ADR-0031-lambda-de-alertas-a-discord.md)), probada en local con el webhook real. **Estado al 05/12:** falta crearla en AWS y suscribirla al tema SNS (tarea S4-09).
 
 ### Preparar Terraform en la PC
 
@@ -479,6 +506,15 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
 | **orders**   | `gin-gonic/gin`, `gorm`, `go-gorm/postgres`, Prometheus              |
 | **ui**       | `express`, `http-proxy-middleware`                                    |
 | **admin**    | `express`, `pg`, `jsonwebtoken`, `cookie-parser`                      |
+
+### Notas de build
+
+- **catalog se compila sin CGO**, para que el binario sea estático y la imagen pueda ser distroless. Por eso no funciona su modo de persistencia `in-memory`, que usa SQLite y necesita CGO: catalog siempre usa PostgreSQL, en local y en AWS ([ADR-0020](docs/adr/ADR-0020-imagenes-multi-stage-minimas-no-root.md)). orders no usa SQLite.
+- **checkout usa el Yarn 4 del repositorio** (`.yarn/releases/`, indicado en `src/checkout/.yarnrc.yml`), con dos protecciones contra paquetes maliciosos:
+  - `npmMinimalAgeGate: "7d"`: no instala versiones publicadas hace menos de 7 días. Si una dependencia nueva es demasiado reciente, Yarn la rechaza: hay que esperar o elegir una versión anterior. Una excepción se agrega en `npmPreapprovedPackages`, con un comentario que diga hasta cuándo ([ADR-0022](docs/adr/ADR-0022-seguridad-del-pipeline.md), [ADR-0025](docs/adr/ADR-0025-trivy-dependencias-e-imagenes.md));
+  - `enableScripts: false`: no corre los scripts de instalación de las dependencias.
+  - Si se cambian las dependencias, commitear también el `yarn.lock`: el build usa `yarn install --immutable` y falla si no coinciden.
+- **cart fija todas sus dependencias en `requirements.txt`, también las indirectas.** El Dockerfile instala con `pip install --no-deps` y corre `pip check`: si falta fijar alguna, el build falla. Cómo agregar una dependencia nueva: ver [ADR-0025](docs/adr/ADR-0025-trivy-dependencias-e-imagenes.md).
 
 ---
 
