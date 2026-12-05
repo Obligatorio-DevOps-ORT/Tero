@@ -1,11 +1,9 @@
 # ADR-0014: Infraestructura en una cuenta AWS propia en lugar del Learner Lab
 
-- **Estado:** Aceptada, con un punto pendiente
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-17
 - **Tarea:** S2-11, repositorios de imágenes en ECR (issue #27, PR #102)
 - **Área:** Infra (Terraform, `infra/backend.tf`, `infra/providers.tf`, `infra/global`)
-
-> **Pendiente de decisión:** cómo acceden los otros dos integrantes a la consola de AWS. Hoy solo entra el dueño de la cuenta. Las opciones son una invitación a cada uno, con su usuario y MFA (recomendado), o compartir el correo y la contraseña de la cuenta. Decide el equipo antes de la defensa. El uso de la cuenta propia, la región y el backend están confirmados (ver "Pendientes" al final).
 
 ## Contexto
 
@@ -50,6 +48,8 @@ Ningún otro integrante del equipo estaba usando recursos de AWS.
 - **AWS Budgets:** presupuesto mensual de USD 50 ("My Monthly Cost Budget", desde el 01/11/2026), con alerta por mail al llegar al monto. Excluye créditos y reembolsos, así que mide el consumo real aunque lo paguen los créditos.
 - **Regla de uso:** los ambientes se prenden para trabajar o demostrar y se apagan después: NAT con `enable_nat_gateway` (ADR-0010) y services en `desired_count = 0` (ADR-0016).
 
+> **Actualización (2026-12-04):** la cuenta pasó al **plan pago**. El plan gratuito admite como máximo 2 instancias de RDS y 1 día de backups, y prod necesitaba la tercera instancia (ver [ADR-0038](ADR-0038-ambientes-test-y-prod.md)). Los créditos que quedan se siguen aplicando a las facturas, pero lo que los supere se cobra a la tarjeta y la cuenta ya no se cierra sola al terminarse. Hay un límite de gasto mensual de USD 100, con alertas al 50, 75 y 90 %. La cuenta propia, la región y el backend no cambian.
+
 ## Consecuencias
 
 **Positivas**
@@ -60,8 +60,8 @@ Ningún otro integrante del equipo estaba usando recursos de AWS.
 
 **Negativas y riesgos aceptados**
 
-- **El presupuesto es finito y tiene fecha.** El vencimiento (12/05/2027) queda lejos, pero los créditos se pueden agotar antes: si pasa antes de la entrega (07/12) o de la defensa (08 al 18/12), Tero deja de funcionar y no se puede mostrar. Funciona como una tarjeta prepaga: no genera deuda, pero sin saldo no hay servicio. El NAT Gateway es el mayor consumo (ver ADR-0010).
-- **La cuenta depende de una sola persona.** Los demás integrantes no tienen acceso a la consola. Si el dueño no está disponible en la defensa, nadie más puede operar desde la consola.
+- **El presupuesto es finito y tiene fecha.** El vencimiento (12/05/2027) queda lejos, pero los créditos se pueden agotar antes: si pasa antes de la entrega (07/12) o de la defensa (08 al 18/12), Tero deja de funcionar y no se puede mostrar. Funciona como una tarjeta prepaga: no genera deuda, pero sin saldo no hay servicio. El NAT Gateway es el mayor consumo (ver ADR-0010). *Desde el 2026-12-04, con el plan pago, el servicio ya no se corta: se cobra a la tarjeta (ver [ADR-0038](ADR-0038-ambientes-test-y-prod.md)).*
+- **La cuenta depende de una sola persona.** Los demás integrantes no tienen acceso a la consola. Si el dueño no está disponible en la defensa, nadie más puede operar desde la consola. *Resuelto el 2026-12-04 (ver "Pendientes").*
 - **Región `us-east-2`.** `cart` tiene `us-east-1` fijo en `dynamodb_service.py`. No afecta mientras se use Postgres, pero hay que tenerlo presente.
 - **Volver al Learner Lab no es solo cambiar el bucket.** Habría que:
   - Cambiar la región a `us-east-1` o `us-west-2`.
@@ -77,9 +77,9 @@ Ningún otro integrante del equipo estaba usando recursos de AWS.
 
 ## Pendientes
 
-- **Acceso del equipo a la consola**, antes de la defensa: cada integrante por invitación, con su propio usuario y MFA, en lugar de compartir el correo y la contraseña de la cuenta. Con la invitación, las acciones quedan registradas a nombre de quien las hizo y no se comparte la credencial raíz, que puede cerrar la cuenta o cambiar cualquier configuración.
+- **Hecho (2026-12-04): acceso del equipo a la consola.** Romina y Nicolás fueron invitados desde "Configuración → Equipo" de la consola, que ya no ofrece crear usuarios de IAM con consola para personas. Entran con un AWS Builder ID propio (gratis, sin cuenta de AWS ni tarjeta), con acceso de administrador al proyecto Tero y sin acceso a la facturación. No se comparte la credencial raíz, que puede cerrar la cuenta o cambiar cualquier configuración. Las invitaciones vencen a los 14 días (18/12): hay que aceptarlas antes de la defensa.
 - **Verificar el segundo mail del presupuesto:** la consola muestra "1/2 emails verified", así que uno de los destinatarios no recibe las alertas.
-- Evaluar alertas más tempranas: hoy solo avisa al llegar a USD 50. Con avisos al 50 % y al 80 % (o una alerta por pronóstico), hay margen para reaccionar.
+- **Hecho (2026-12-04): alertas más tempranas.** Con el plan pago, el límite de gasto de USD 100 avisa por mail al 50, 75 y 90 %, además del presupuesto de USD 50 ([ADR-0038](ADR-0038-ambientes-test-y-prod.md)).
 - Revisar los créditos restantes en cada reunión semanal, sobre todo cuando se levanten RDS, ElastiCache y el NAT.
 - Documentar en el README el `terraform init -reconfigure` que hace falta cuando cambia el bucket del backend.
 - Cerrar S1-08 (prueba en Learner Lab).
