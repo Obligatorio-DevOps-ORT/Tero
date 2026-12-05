@@ -61,6 +61,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md) | Despliegue a dev con `terraform apply` desde el pipeline y la imagen del commit | Aceptada |
 | [ADR-0035](ADR-0035-alarmas-de-cloudwatch.md) | Dos alarmas de CloudWatch (servicio sin tareas y 5xx del ALB) que avisan por un tema SNS | Aceptada |
 | [ADR-0037](ADR-0037-metricas-y-dashboard-de-cloudwatch.md) | Métricas por servicio con Container Insights y un dashboard de CloudWatch en Terraform | Aceptada |
+| [ADR-0039](ADR-0039-promocion-a-test-y-prod.md) | Promoción de la misma imagen de dev a test y a prod, con un workflow reutilizable y aprobación manual en prod | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
@@ -74,7 +75,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 
 - Acceso al admin: restricción por IP o API Gateway (ADR-0011).
 - Permisos del admin sobre las tres bases (mínimo privilegio).
-- Promoción entre ambientes (GitHub Environments, aprobación manual en prod).
 - Imágenes base fijadas por digest y cómo se actualizan (ver [ADR-0020](ADR-0020-imagenes-multi-stage-minimas-no-root.md)).
 
 ## Cómo agregar un ADR

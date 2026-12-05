@@ -193,104 +193,40 @@ jobs:
             terraform plan -input=false -lock=false -var-file="envs/$AMBIENTE.tfvars" -var image_tag="$IMAGE_TAG"
           fi
 
+  # Promoción (ADR-0039): la misma imagen (tag = SHA del commit) pasa por dev, test
+  # y prod, en ese orden. Cada ambiente despliega y prueba en un solo job (desplegar.yml);
+  # si algo falla, la promoción se corta ahí. Prod espera la aprobación de otro
+  # integrante (environment prod de GitHub)
   deploy-dev:
     name: Despliegue a dev
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [gitleaks, semgrep, sonarqube, trivy, build, terraform]
-    runs-on: ubuntu-latest
-    outputs:
-      alb_url: ${{ steps.url.outputs.alb_url }}
-    environment: dev
-    # Un solo apply a la vez sobre el estado de dev: si llegan dos merges seguidos, el segundo espera
-    concurrency:
-      group: terraform-dev
-      cancel-in-progress: false
-    defaults:
-      run:
-        working-directory: infra
-    steps:
-      - name: Bajar el código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: dev
+      tests: completos
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
-      - name: Instalar Terraform
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: 1.17.1
-          terraform_wrapper: false
-
-      - name: Configurar credenciales de AWS
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ vars.AWS_REGION }}
-
-      # La imagen de cada service es la del commit que se acaba de publicar en ECR (ADR-0019)
-      - name: Aplicar la infraestructura de dev con la imagen nueva
-        run: |
-          terraform init -input=false
-          terraform workspace select dev
-          terraform apply -input=false -auto-approve \
-            -var-file=envs/dev.tfvars -var image_tag=${{ github.sha }}
-
-      - name: Guardar la URL del ambiente
-        id: url
-        run: echo "alb_url=$(terraform output -raw alb_url)" >> "$GITHUB_OUTPUT"
-
-      # services-stable no alcanza: si la imagen nueva no arranca, el circuit breaker
-      # vuelve a la anterior y el service queda "estable" con la version vieja.
-      # Por eso, ademas, se verifica que cada service corra la imagen de este commit.
-      - name: Verificar que los services corran la imagen nueva
-        run: |
-          CLUSTER=$(terraform output -raw ecs_cluster_name)
-          SERVICIOS=$(aws ecs list-services --cluster "$CLUSTER" --query 'serviceArns[]' --output text)
-          if [ -z "$SERVICIOS" ]; then
-            echo "No hay services en $CLUSTER"
-            exit 0
-          fi
-
-          aws ecs wait services-stable --cluster "$CLUSTER" --services $SERVICIOS
-
-          FALLO=0
-          for SERVICIO in $SERVICIOS; do
-            TD=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICIO" \
-              --query 'services[0].taskDefinition' --output text)
-            IMG=$(aws ecs describe-task-definition --task-definition "$TD" \
-              --query 'taskDefinition.containerDefinitions[0].image' --output text)
-            if [[ "$IMG" == *":$GITHUB_SHA" ]]; then
-              echo "OK: ${SERVICIO##*/} corre $IMG"
-            else
-              echo "::error::${SERVICIO##*/} hizo rollback: corre $IMG"
-              FALLO=1
-            fi
-          done
-          exit $FALLO
-
-  tests-dev:
-    name: Tests funcionales en dev (Newman)
+  deploy-test:
+    name: Promoción a test
     needs: deploy-dev
-    runs-on: ubuntu-latest
-    steps:
-      - name: Bajar el código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: test
+      tests: completos
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
-      # La colección de S3-15 contra el ALB de dev: el flujo de compra completo
-      # (catálogo, carrito, checkout y orden). Imagen fijada por digest
-      - name: Correr la colección de Postman contra dev
-        env:
-          BASE_URL: ${{ needs.deploy-dev.outputs.alb_url }}
-        run: |
-          mkdir -p tests/postman/resultados
-          docker run --rm -v "$PWD/tests/postman:/etc/newman" \
-            postman/newman:6.1.3-alpine@sha256:d9b5e780ead0026bbb37f3759cd7b10fc8a88cd4030c8266a7c5e343d75a5198 \
-            run tero.postman_collection.json -e local.postman_environment.json \
-            --env-var "baseUrl=$BASE_URL" \
-            --reporters cli,junit --reporter-junit-export resultados/newman.xml
-
-      - name: Guardar el reporte de Newman
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: reporte-newman
-          path: tests/postman/resultados/newman.xml
-          retention-days: 30
+  deploy-prod:
+    name: Promoción a prod
+    needs: deploy-test
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: prod
+      tests: humo
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

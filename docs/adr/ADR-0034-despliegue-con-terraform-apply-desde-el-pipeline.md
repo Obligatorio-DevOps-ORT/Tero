@@ -51,7 +51,7 @@ terraform apply -var-file=envs/dev.tfvars -var image_tag=$(git rev-parse origin/
 
 ### 5. Test y prod (S4-04)
 
-El mismo job, con otro workspace y la **misma** imagen: se promueve el SHA que ya pasó por dev, sin reconstruir. En prod, con la aprobación manual del environment `prod` (S4-02).
+El mismo job, con otro workspace y la **misma** imagen: se promueve el SHA que ya pasó por dev, sin reconstruir. En prod, con la aprobación manual del environment `prod` (S4-02). Implementado en el [ADR-0039](ADR-0039-promocion-a-test-y-prod.md): el despliegue pasó a un workflow reutilizable (`desplegar.yml`) y los tests de este punto 6 corren dentro del mismo job.
 
 ### 6. Tests funcionales después del despliegue (S3-16)
 
@@ -93,7 +93,7 @@ Después de "Despliegue a dev", el job **"Tests funcionales en dev (Newman)"** c
 
 ## Pendientes
 
-- Sumar test y prod al mismo esquema (S4-04), con aprobación manual en prod.
+- ~~Sumar test y prod al mismo esquema (S4-04), con aprobación manual en prod~~: hecho, [ADR-0039](ADR-0039-promocion-a-test-y-prod.md).
 - Después de la defensa: apagar el NAT de dev con un PR (`enable_nat_gateway = false`).
 
 ## Uso de IA
