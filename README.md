@@ -28,8 +28,9 @@ Además hace falta acceso a la cuenta AWS del equipo:
 
 La infraestructura está en una cuenta AWS propia del equipo, en la región `us-east-2` ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md)).
 
-1. **Usuario propio en la cuenta.** Infra invita a cada integrante. Con ese usuario se entra a la consola web y a **AWS CloudShell** (el ícono `>_` de la barra superior de la consola): una terminal en el navegador con el AWS CLI ya configurado. Alcanza para todos los comandos `aws` de este README sin instalar nada.
-2. **Para usar el AWS CLI o Terraform desde la PC**, además hacen falta claves de acceso de ese usuario:
+1. **Acceso propio a la consola.** Infra invita a cada integrante desde **Configuración → Equipo** de la consola. Se entra con un **AWS Builder ID** personal (gratis, sin cuenta de AWS ni tarjeta), con acceso de administrador al proyecto y sin acceso a la facturación. Las invitaciones vencen a los 14 días: hay que aceptarlas a tiempo. Así no se comparte la credencial raíz de la cuenta y cada acción queda registrada a nombre de quien la hizo.
+2. **AWS CloudShell** (el ícono `>_` de la barra superior de la consola) es una terminal en el navegador con el AWS CLI, `jq` y `openssl` ya instalados, que usa la sesión de la consola: no necesita claves. Alcanza para todos los comandos `aws` de este README.
+3. **Para usar el AWS CLI o Terraform desde la PC** hacen falta, además, claves de acceso de un usuario de IAM:
 
    ```bash
    aws configure                 # pide Access Key ID, Secret Access Key, región (us-east-2) y formato (json)
@@ -38,7 +39,7 @@ La infraestructura está en una cuenta AWS propia del equipo, en la región `us-
 
    Las claves quedan en `~/.aws/credentials`, fuera del repositorio.
 
-> ⚠️ **No usar las claves de `tero-ci`.** Son las del pipeline (están en los Secrets de GitHub), tienen permisos de administrador y no vencen ([ADR-0015](docs/adr/ADR-0015-credenciales-aws-ci.md)). Cada integrante usa su propio usuario, así cada acción queda registrada a nombre de quien la hizo.
+> ⚠️ **No usar las claves de `tero-ci`.** Son las del pipeline (están en los Secrets de GitHub), tienen permisos de administrador y no vencen ([ADR-0015](docs/adr/ADR-0015-credenciales-aws-ci.md)).
 
 | Mensaje del AWS CLI | Causa | Solución |
 |---|---|---|
@@ -201,13 +202,186 @@ docker compose down -v     # además borra el volumen de la base: se pierden tod
 
 ## Despliegue en AWS
 
-> 🚧 **En construcción.** Los pasos para desplegar Tero en AWS se completan al final del proyecto (tarea S5-03), cuando estén listos todos los componentes.
+Tero corre en AWS sobre **ECS Fargate**: los 6 servicios como *services* de ECS, detrás de un **Application Load Balancer** (la tienda en `/` y el admin en `/admin`), con **RDS** (PostgreSQL) y **ElastiCache** (Redis) en subredes privadas. Toda la infraestructura está en Terraform, en [`infra/`](infra/); las decisiones, con sus alternativas, están en [`docs/adr/`](docs/adr/README.md).
 
-Mientras tanto:
+**Estado de los ambientes (05/12/2026):**
 
-- La infraestructura se define con Terraform en [`infra/`](infra/) (red, cluster de ECS, repositorios de ECR y log groups de CloudWatch), con un workspace por ambiente (dev, test y prod).
-- El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada PR: detección de secretos (Gitleaks), análisis estático (Semgrep), dependencias vulnerables (Trivy), build de las 6 imágenes y `terraform fmt`, `validate` y `plan` por ambiente. Al mergear a `main`, además sube las imágenes a ECR etiquetadas con el SHA del commit.
-- Las decisiones de diseño, con sus alternativas, están en [`docs/adr/`](docs/adr/README.md).
+| Ambiente | Estado | Cómo se despliega |
+|---|---|---|
+| **dev** | Aplicado, con los 6 services | Solo, con cada merge a `main` |
+| **test** | Infraestructura aplicada el 04/12 ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)) | Con un `apply` manual con `image_tag`, hasta que el pipeline promueva a test (S4-03 y S4-04) |
+| **prod** | Infraestructura aplicada el 04/12. **Del 07/12 al 15/12 está hibernado** para ahorrar costos: sin services ni NAT, así que su URL no responde. Se despierta antes de la defensa ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)) | Igual que test; en el pipeline, con aprobación manual |
+
+Los pasos de esta sección sirven para los tres ambientes: cambian el workspace y el archivo `envs/<ambiente>.tfvars`.
+
+### Cómo se despliega (automático)
+
+Nadie despliega a mano: **cada merge a `main` despliega en dev** ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) hace esto:
+
+```
+En cada PR:     Gitleaks · Semgrep · SonarQube · Trivy · build de las 6 imágenes · Terraform fmt, validate y plan por ambiente
+                                         │
+                              revisión y merge a main
+                                         │
+En main:        los mismos controles ──► Trivy sobre cada imagen ──► push a ECR (tag = SHA del commit)
+                ──► terraform apply en dev ──► verificación: cada service corre la imagen del commit
+                ──► tests funcionales con Newman contra dev
+```
+
+Para desplegar un cambio:
+
+1. Abrir el PR y esperar los checks en verde. **Revisar el `Terraform plan (dev)`** del PR: es exactamente lo que se va a aplicar al mergear (buscar `to change` o `to destroy` inesperados).
+2. Con la aprobación de otro integrante, mergear.
+3. En la pestaña **Actions** de GitHub, seguir la ejecución en `main` hasta que terminen los jobs **"Despliegue a dev"** y **"Tests funcionales en dev (Newman)"**.
+4. Abrir la tienda en la URL del ambiente (ver [Ver el ambiente](#ver-el-ambiente)).
+
+Si la imagen nueva no arranca, el *circuit breaker* de ECS vuelve solo a la versión anterior y el job de despliegue falla ([ADR-0033](docs/adr/ADR-0033-servicios-ecs-con-service-connect.md)): dev no queda roto.
+
+### Ver el ambiente
+
+Estos comandos no cambian nada. Funcionan desde AWS CloudShell o desde la PC con el AWS CLI configurado (ver [Acceso a la cuenta de AWS](#acceso-a-la-cuenta-de-aws)):
+
+```bash
+# URL del ambiente: buscar el load balancer tero-dev-alb
+aws elbv2 describe-load-balancers --names tero-dev-alb --query 'LoadBalancers[0].DNSName' --output text
+# → abrir http://<ese DNS> (tienda) y http://<ese DNS>/admin (panel de administración)
+
+# Estado de los 6 services: tareas deseadas y corriendo
+aws ecs describe-services --cluster tero-dev \
+  --services catalog cart orders checkout ui admin \
+  --query 'services[].[serviceName,desiredCount,runningCount]' --output table
+```
+
+Desde Terraform (con el workspace del ambiente seleccionado, ver el paso siguiente), `terraform output` muestra todos los datos del ambiente: `alb_url`, `ecs_cluster_name`, `log_group_names`, etc.
+
+### Preparar Terraform en la PC
+
+Hace falta para mirar un `plan` o aplicar algo a mano. Requiere Terraform y claves de AWS (ver [Requisitos previos](#requisitos-previos)).
+
+```bash
+cd infra
+terraform init                          # descarga el provider y se conecta al state en S3
+terraform workspace select dev          # un workspace por ambiente: dev, test o prod (ADR-0006)
+terraform plan -var-file=envs/dev.tfvars -var image_tag=$(git rev-parse origin/main)
+```
+
+- **El workspace y el `.tfvars` tienen que coincidir.** El workspace decide dónde se guarda el state; el `.tfvars`, con qué valores se crea. Si no coinciden, el `plan` falla antes de tocar AWS (`El workspace 'dev' no coincide con el env 'test'`).
+- **Si cambió el bucket del state** (por ejemplo, al pasar a otra cuenta, [ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md)), `terraform init` pide reconfigurar: correr `terraform init -reconfigure`.
+- Antes del `plan`, `git fetch` para que `origin/main` sea el último commit.
+- En Windows, `terraform init` agrega una línea a `infra/.terraform.lock.hcl`. No commitearla salvo que el PR trate del provider: `git restore infra/.terraform.lock.hcl` antes del `git add`.
+- Los recursos compartidos (repositorios de ECR) están en otro root, [`infra/global/`](infra/global/), con su propio state y **sin** workspaces ni `.tfvars` ([ADR-0012](docs/adr/ADR-0012-repositorios-ecr-compartidos.md)).
+
+### Aplicar un cambio a mano
+
+Evitarlo: todo cambio de infraestructura entra por un PR y lo aplica el pipeline. Si hace falta igual:
+
+> ⚠️ **Todo `terraform apply` manual tiene que pasar `-var image_tag`.** Sin el tag, Terraform **borra los 6 services** ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)).
+
+```bash
+git fetch
+terraform plan -var-file=envs/dev.tfvars -var image_tag=$(git rev-parse origin/main) -out=dev.tfplan
+terraform apply dev.tfplan
+```
+
+Guardar el plan con `-out` hace que el `apply` haga exactamente lo que se revisó, sin volver a calcularlo. Leer el plan antes del `apply`: buscar `to change` o `to destroy` inesperados. Los `*.tfplan` están en el `.gitignore` porque guardan los valores en texto plano ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). El próximo merge a `main` vuelve a aplicar lo que está en el repositorio: un cambio hecho a mano (o desde la consola de AWS) que no esté en `main` se pierde.
+
+### Desplegar un ambiente desde cero
+
+Para levantar un ambiente nuevo o rearmar todo en otra cuenta. Es el orden que se siguió el 04/12 para crear test y prod ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). En la cuenta actual, los pasos 1 a 3 ya están hechos, y los pasos 4 a 6 ya se hicieron en los tres ambientes.
+
+**1. Bucket del state (una vez por cuenta, a mano).** Es lo único que no crea Terraform: no puede guardar su state en algo que todavía no existe ([ADR-0005](docs/adr/ADR-0005-estado-remoto-s3.md)). El de la cuenta actual es `tero-tfstate-550842784335`. En una cuenta nueva:
+
+```bash
+CUENTA=$(aws sts get-caller-identity --query Account --output text)
+aws s3api create-bucket --bucket tero-tfstate-$CUENTA --region us-east-2 \
+  --create-bucket-configuration LocationConstraint=us-east-2
+aws s3api put-bucket-versioning --bucket tero-tfstate-$CUENTA \
+  --versioning-configuration Status=Enabled
+```
+
+Después, poner ese nombre en `infra/backend.tf` y en `infra/global/backend.tf`, y correr `terraform init -reconfigure` en las dos carpetas.
+
+**2. Repositorios de ECR (una vez por cuenta).**
+
+```bash
+cd infra/global
+terraform init
+terraform apply          # crea los 6 repositorios tero-<servicio>
+```
+
+**3. Secrets y variables de GitHub Actions** (una vez por repositorio): ver [5. Pipeline](#5-pipeline-secrets-y-variables-de-github-actions).
+
+**4. Infraestructura base del ambiente.** El `.tfvars` del ambiente tiene que tener en `true` `enable_nat_gateway`, `enable_rds` y `enable_redis` (por PR, como cualquier cambio). Después:
+
+```bash
+cd infra
+terraform init
+terraform workspace select -or-create test
+terraform plan -var-file=envs/test.tfvars -out=test.tfplan
+terraform apply test.tfplan
+```
+
+Este es el **único** `apply` sin `image_tag`, porque el ambiente todavía no tiene services: crea la red, el NAT, el ALB, el cluster, la base, Redis, los log groups, las alarmas y el secreto de admin vacío. RDS tarda unos 10 minutos.
+
+**5. Cargar el secreto de admin.** Terraform lo crea vacío para que el valor no quede en el state ([ADR-0027](docs/adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)). Sin este paso admin no arranca. Correrlo en CloudShell (trae `jq` y `openssl`):
+
+```bash
+read -s -p "Contraseña del admin: " ADMIN_PASSWORD; echo
+export ADMIN_PASSWORD
+export JWT_SECRET=$(openssl rand -hex 32)
+jq -n '{username: "admin", password: env.ADMIN_PASSWORD, jwt_secret: env.JWT_SECRET}' \
+  | aws secretsmanager put-secret-value --secret-id tero-test/admin --secret-string file:///dev/stdin
+unset ADMIN_PASSWORD JWT_SECRET
+```
+
+`read -s` no muestra la contraseña ni la guarda en el historial. `jq` arma el JSON desde las variables y lo pasa por la entrada estándar (`file:///dev/stdin`), así la contraseña tampoco aparece como argumento de ningún comando, donde la podría ver otro proceso de la máquina ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)).
+
+**6. Crear las bases `catalogdb` y `cartdb` (una vez por ambiente).** Lo hace `init-db.sql`, desde una tarea de ECS que corre y termina ([ADR-0026](docs/adr/ADR-0026-postgres-en-rds.md)). Terraform deja el comando armado:
+
+```bash
+TAREA=$(eval "$(terraform output -raw init_db_run_command)")
+aws ecs wait tasks-stopped --cluster tero-test --tasks "$TAREA"
+aws ecs describe-tasks --cluster tero-test --tasks "$TAREA" \
+  --query 'tasks[0].containers[0].exitCode'      # 0 = bases creadas
+```
+
+Si da `1`, el detalle está en el log group `/ecs/tero-test/init-db`. Correrlo una segunda vez falla con `database "catalogdb" already exists`: no es un problema, las bases ya estaban.
+
+**7. Desplegar los services** con una imagen que ya esté en ECR (cualquier SHA de `main` que el pipeline haya publicado):
+
+```bash
+SHA=$(git rev-parse origin/main)
+aws ecr describe-images --repository-name tero-catalog --image-ids imageTag=$SHA   # comprobar que existe
+terraform plan -var-file=envs/test.tfvars -var image_tag=$SHA -out=test.tfplan
+terraform apply test.tfplan
+```
+
+**8. Probar:** abrir la URL del ambiente (`terraform output -raw alb_url`), hacer una compra en la tienda y entrar al admin con el usuario `admin` y la contraseña del paso 5.
+
+### Volver a una versión anterior
+
+| Forma | Cuándo | Cómo |
+|---|---|---|
+| **Automática** | La versión nueva no arranca | El *circuit breaker* de ECS vuelve solo a la anterior; el job "Despliegue a dev" falla y avisa |
+| **Revertir el merge con un PR (recomendada)** | La versión nueva arranca pero tiene un error | Botón **Revert** del PR mergeado en GitHub, o `git revert -m 1 <sha-del-merge>` en una rama nueva (pasos en [Cómo revertir un despliegue](docs/procedimientos-alarmas.md#cómo-revertir-un-despliegue)) → PR → merge. El pipeline despliega el código anterior con un SHA nuevo, y `main` queda igual a lo que corre |
+| **Desplegar un SHA anterior** | Urgencia: volver ya, sin esperar el pipeline | `terraform apply -var-file=envs/dev.tfvars -var image_tag=<SHA anterior>` |
+
+Después de un revert, volver a mergear la rama original **no** trae el cambio de nuevo: Git considera que esos commits ya están en `main`. Para recuperarlo, la rama del arreglo empieza revirtiendo el revert ([Cómo revertir un despliegue](docs/procedimientos-alarmas.md#cómo-revertir-un-despliegue)).
+
+Con la tercera forma, `main` y lo que corre en AWS quedan distintos hasta el próximo merge, que vuelve a desplegar el último commit: después hay que revertir el merge igual. Solo se puede volver a las imágenes que ECR conserva: las **5 últimas** de cada servicio ([ADR-0013](docs/adr/ADR-0013-configuracion-repositorios-ecr.md)). Para ver cuáles hay:
+
+```bash
+aws ecr describe-images --repository-name tero-catalog \
+  --query 'sort_by(imageDetails,&imagePushedAt)[].[imageTags[0],imagePushedAt]' --output table
+```
+
+### Prender y apagar recursos
+
+El NAT, RDS, Redis y Container Insights cobran por hora (unos USD 3 por día por ambiente). La cuenta está en el plan pago, con un **límite de gasto de USD 100 por mes** y alertas por mail al 50, 75 y 90 %: si se llega al límite, AWS pausa todos los recursos, prod incluido ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md), [ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). Se prenden y se apagan con los `enable_*` del `.tfvars` (ver [4. En AWS: valores por ambiente](#4-en-aws-valores-por-ambiente-tfvars)), **siempre con un PR**: el pipeline aplica el `.tfvars` de dev en cada merge, así que lo que se apague a mano se vuelve a prender en el próximo merge.
+
+- **Sin NAT** (`enable_nat_gateway = false`), las tareas no pueden bajar imágenes, leer secretos ni mandar logs ([ADR-0010](docs/adr/ADR-0010-salida-internet-subredes-privadas.md)).
+- **Sin RDS** (`enable_rds = false`) no se crean los services, y **se borra la base con sus datos** (en dev y test no queda snapshot). Al volver a prenderla, repetir el paso 6 de [Desplegar un ambiente desde cero](#desplegar-un-ambiente-desde-cero) (crear `catalogdb` y `cartdb`). El secreto de admin no se borra: no depende de `enable_rds`.
+- **Sin Redis** (`enable_redis = false`) no se crea checkout.
 
 ## Comandos útiles
 
@@ -463,16 +637,16 @@ La Lambda de [`lambda/alertas/`](lambda/alertas/README.md) recibe estas variable
 
 ### 4. En AWS: valores por ambiente (`.tfvars`)
 
-La misma configuración de Terraform crea los tres ambientes. Lo que cambia entre ellos está en [`infra/envs/`](infra/envs/) ([ADR-0009](docs/adr/ADR-0009-tfvars-por-ambiente.md)). Los valores entre paréntesis no están en el archivo: son el valor por defecto de [`infra/variables.tf`](infra/variables.tf).
+La misma configuración de Terraform crea los tres ambientes. Lo que cambia entre ellos está en [`infra/envs/`](infra/envs/) ([ADR-0009](docs/adr/ADR-0009-tfvars-por-ambiente.md)). Test es liviano: prende solo lo que necesitan los services y deja el resto en los valores por defecto, para poder bajarlo y recrearlo sin trabas; prod suma las protecciones contra borrado, los backups y Container Insights ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). Los valores entre paréntesis no están en el archivo: son el valor por defecto de [`infra/variables.tf`](infra/variables.tf).
 
 | Variable | Para qué | dev | test | prod |
 |---|---|---|---|---|
 | `env` | Nombre del ambiente; tiene que coincidir con el workspace de Terraform | `dev` | `test` | `prod` |
 | `vpc_cidr` | Rango de IPs de la VPC (uno distinto por ambiente) | `10.0.0.0/16` | `10.1.0.0/16` | `10.2.0.0/16` |
-| `enable_nat_gateway` | Salida a internet de las subredes privadas. **Sin NAT, las tareas no pueden bajar las imágenes de ECR, leer Secrets Manager ni mandar logs** ([ADR-0010](docs/adr/ADR-0010-salida-internet-subredes-privadas.md)) | `true` | (`false`) | `false` |
-| `enable_rds` | Crea la base de datos en RDS. Sin base no se crean los services | `true` | (`false`) | `true` |
-| `enable_redis` | Crea Redis en ElastiCache. Sin Redis no se crea checkout | `true` | (`false`) | `true` |
-| `enable_container_insights` | Métricas de CPU, memoria y red por servicio ([ADR-0018](docs/adr/ADR-0018-container-insights.md), [ADR-0035](docs/adr/ADR-0035-alarmas-de-cloudwatch.md)) | `true` | (`false`) | `true` |
+| `enable_nat_gateway` | Salida a internet de las subredes privadas. **Sin NAT, las tareas no pueden bajar las imágenes de ECR, leer Secrets Manager ni mandar logs** ([ADR-0010](docs/adr/ADR-0010-salida-internet-subredes-privadas.md)) | `true` | `true` | `true` |
+| `enable_rds` | Crea la base de datos en RDS. Sin base no se crean los services | `true` | `true` | `true` |
+| `enable_redis` | Crea Redis en ElastiCache. Sin Redis no se crea checkout | `true` | `true` | `true` |
+| `enable_container_insights` | Métricas de CPU, memoria y red por servicio. Sin Container Insights no se crean el dashboard ni las alarmas de servicio sin tareas ([ADR-0018](docs/adr/ADR-0018-container-insights.md), [ADR-0035](docs/adr/ADR-0035-alarmas-de-cloudwatch.md), [ADR-0037](docs/adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md)) | `true` | (`false`) | `true` |
 | `log_retention_days` | Días que se guardan los logs en CloudWatch ([ADR-0024](docs/adr/ADR-0024-logs-en-cloudwatch.md)) | `7` | `7` | `30` |
 | `fargate_base` | Tareas que corren siempre en Fargate normal; el resto va a Fargate Spot, más barato ([ADR-0017](docs/adr/ADR-0017-capacity-providers.md)) | (`0`) | (`0`) | `1` |
 | `db_backup_retention_period` | Días de backups automáticos de RDS | (`1`) | (`1`) | `7` |
@@ -482,7 +656,7 @@ La misma configuración de Terraform crea los tres ambientes. Lo que cambia entr
 | `alb_deletion_protection` | Impide borrar el load balancer | (`false`) | (`false`) | `true` |
 | `aws_region` | Región de AWS | (`us-east-2`) | (`us-east-2`) | (`us-east-2`) |
 
-Los `enable_*` cobran por hora: se prenden para trabajar o demostrar y se apagan después ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md)).
+Los `enable_*` cobran por hora: ver [Prender y apagar recursos](#prender-y-apagar-recursos).
 
 `image_tag` no está en ningún `.tfvars`: es el tag de las imágenes que despliegan los services (el SHA del commit) y se pasa con `-var image_tag=<SHA>`. El pipeline lo pasa solo; **en un `terraform apply` manual hay que pasarlo siempre**, porque sin él Terraform borra los services ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md); ver [Despliegue en AWS](#despliegue-en-aws)).
 
@@ -512,14 +686,17 @@ Tero/
 ├── docs/
 │   ├── adr/                    # Decisiones de arquitectura (ADR-NNNN-nombre.md), con índice en README.md
 │   ├── tablero/                # Capturas del tablero Kanban (inicio, mitad y cierre)
-│   ├── pr-con-revision/        # Evidencia de PRs con revisión real
+│   ├── pr-con-revision/        # Evidencia de PRs con revisión real (#102 y #126)
+│   ├── observabilidad/         # Evidencia de métricas (Container Insights), dashboard y logs centralizados
 │   ├── informe-analisis-estatico.md  # Resultados del análisis estático y recomendaciones
 │   ├── observaciones-auditor.md      # Cómo se resolvió cada observación del auditor
+│   ├── pipeline.md                   # Diagrama del pipeline de CI/CD con las etapas de seguridad
+│   ├── procedimientos-alarmas.md     # Qué hacer cuando se dispara cada alarma, y cómo revertir un despliegue
 │   └── registro-de-hallazgos.md      # Hallazgos de seguridad: remediaciones y excepciones justificadas
 ├── infra/                      # Infraestructura como código (Terraform)
 │   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
 │   ├── global/                 # Recursos compartidos entre ambientes (repositorios ECR)
-│   ├── modules/                # Módulos reutilizables (red, ALB, cluster y services de ECS, ECR, RDS, Redis, secretos, logs, alarmas)
+│   ├── modules/                # Módulos reutilizables (red, ALB, cluster y services de ECS, ECR, RDS, Redis, secretos, logs, alarmas, dashboard)
 │   └── *.tf                    # Configuración raíz de cada ambiente (un workspace por ambiente)
 ├── lambda/
 │   └── alertas/                # Python - Lambda que recibe las alarmas (SNS) y avisa en Discord
@@ -534,7 +711,7 @@ Tero/
 │   └── postman/                # Colección de Postman con el flujo de compra (Newman la corre en el CI contra dev)
 ├── .env.example                # Plantilla de variables de entorno (copiar a .env; ver "Variables de entorno")
 ├── .gitattributes              # Fuerza fin de línea LF en init-db.sql (lo lee Terraform)
-├── .gitignore                  # Excluye .env, el estado de Terraform y los reportes locales (Semgrep, Newman)
+├── .gitignore                  # Excluye .env, el estado y los planes de Terraform y los reportes locales (Semgrep, Newman)
 ├── .gitleaks.toml              # Configuración del escaneo de secretos
 ├── docker-compose.yml          # Levanta los 8 contenedores en local
 ├── init-db.sql                 # Crea catalogdb y cartdb, permisos y tabla del carrito (en local al primer arranque; en AWS con la task init-db)
