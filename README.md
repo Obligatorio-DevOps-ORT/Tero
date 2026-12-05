@@ -22,13 +22,36 @@ Qué hace falta depende de lo que se quiera hacer. Para probar Tero en local alc
 | [Terraform](https://developer.hashicorp.com/terraform/install) | 1.17 ([ADR-0007](docs/adr/ADR-0007-version-terraform.md)) | 1.17.2 | Crear y modificar la infraestructura de `infra/` | `terraform version` |
 | [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) | v2 | 2.42.5 | Autenticarse contra la cuenta AWS del proyecto (región `us-east-2`) | `aws --version` |
 
-Además hacen falta credenciales de la cuenta AWS del equipo. Cómo configurarlas se explica en la sección de despliegue.
+Además hace falta acceso a la cuenta AWS del equipo:
+
+#### Acceso a la cuenta de AWS
+
+La infraestructura está en una cuenta AWS propia del equipo, en la región `us-east-2` ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md)).
+
+1. **Usuario propio en la cuenta.** Infra invita a cada integrante. Con ese usuario se entra a la consola web y a **AWS CloudShell** (el ícono `>_` de la barra superior de la consola): una terminal en el navegador con el AWS CLI ya configurado. Alcanza para todos los comandos `aws` de este README sin instalar nada.
+2. **Para usar el AWS CLI o Terraform desde la PC**, además hacen falta claves de acceso de ese usuario:
+
+   ```bash
+   aws configure                 # pide Access Key ID, Secret Access Key, región (us-east-2) y formato (json)
+   aws sts get-caller-identity   # muestra qué usuario está usando el CLI
+   ```
+
+   Las claves quedan en `~/.aws/credentials`, fuera del repositorio.
+
+> ⚠️ **No usar las claves de `tero-ci`.** Son las del pipeline (están en los Secrets de GitHub), tienen permisos de administrador y no vencen ([ADR-0015](docs/adr/ADR-0015-credenciales-aws-ci.md)). Cada integrante usa su propio usuario, así cada acción queda registrada a nombre de quien la hizo.
+
+| Mensaje del AWS CLI | Causa | Solución |
+|---|---|---|
+| `You must specify a region` | El CLI no toma la región de Terraform | `aws configure set region us-east-2` |
+| `Unable to locate credentials` | No hay claves configuradas en esta PC | `aws configure`, o usar CloudShell |
 
 ### Para el flujo de trabajo del equipo
 
 | Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
 |---|---|---|---|---|
 | [GitHub CLI (gh)](https://cli.github.com/) | — | 2.103.3 | Crear PRs e issues y trabajar con el tablero desde la terminal | `gh --version` |
+
+Para correr en local los tests funcionales (Newman) o las pruebas de la Lambda de alertas no hace falta instalar nada más: se corren con Docker. Ver [`tests/postman/README.md`](tests/postman/README.md) y [`lambda/alertas/README.md`](lambda/alertas/README.md).
 
 ### Notas para Windows
 
@@ -287,7 +310,16 @@ Para detener los servicios, ver el paso 8 de [Cómo levantar Tero en local](#có
 
 ## Variables de entorno
 
-La configuración se divide en dos grupos:
+Los servicios reciben las mismas variables en local y en AWS; lo que cambia es de dónde sale cada valor. En ningún caso hay secretos en el repositorio:
+
+| Dónde | Valores que no son secretos | Secretos |
+|---|---|---|
+| **Local** (Docker Compose) | `docker-compose.yml` ([2](#2-valores-fijos-en-docker-composeyml)) | Archivo `.env` de cada persona ([1](#1-secretos-archivo-env)) |
+| **AWS**, servicios de ECS | Task definitions que arma Terraform en [`infra/services.tf`](infra/services.tf) ([3](#3-en-aws-variables-de-los-servicios)) | AWS Secrets Manager ([3](#3-en-aws-variables-de-los-servicios)) |
+| **AWS**, infraestructura | `infra/envs/<ambiente>.tfvars` ([4](#4-en-aws-valores-por-ambiente-tfvars)) | No hay: los `.tfvars` no tienen secretos |
+| **Pipeline** (GitHub Actions) | Variables del repositorio ([5](#5-pipeline-secrets-y-variables-de-github-actions)) | Secrets del repositorio ([5](#5-pipeline-secrets-y-variables-de-github-actions)) |
+
+Para correr Tero en local alcanza con los dos primeros grupos:
 
 1. **Secretos**: los completa cada persona en un archivo `.env` (no se sube al repositorio).
 2. **Valores fijos**: ya están en `docker-compose.yml` y no hace falta tocarlos para correr Tero en local.
@@ -393,7 +425,80 @@ Como referencia: qué recibe cada servicio. `${DB_PASSWORD}` y las variables `AD
 | `ADMIN_JWT_SECRET` | `${ADMIN_JWT_SECRET}` |
 | `PGSSLMODE` | no se define (en ECS, `no-verify`: `pg` valida el certificado con `require`) |
 
-Los nombres `db`, `redis`, `catalog`, etc. son los nombres de los servicios en `docker-compose.yml`: dentro de la red de Compose cada contenedor encuentra a los otros por ese nombre. En AWS estos valores los van a definir las task definitions de ECS (ver la sección de despliegue).
+Los nombres `db`, `redis`, `catalog`, etc. son los nombres de los servicios en `docker-compose.yml`: dentro de la red de Compose cada contenedor encuentra a los otros por ese nombre.
+
+### 3. En AWS: variables de los servicios
+
+En AWS no hay `.env`. Cada servicio de ECS recibe sus variables desde su task definition, que Terraform arma en [`infra/services.tf`](infra/services.tf) en dos bloques:
+
+- **`environment`**: valores que no son secretos (host de la base, URLs de los otros servicios, modo SSL).
+- **`secrets`**: referencias a AWS Secrets Manager. ECS lee el valor al arrancar la tarea y se lo pasa al contenedor como variable de entorno. El valor nunca pasa por el repositorio ni por el state de Terraform ([ADR-0027](docs/adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md)).
+
+Los nombres de las variables son los mismos que en local. Lo que cambia es esto:
+
+| Servicio | Variables | Valor en AWS | De dónde sale |
+|---|---|---|---|
+| catalog, orders | `RETAIL_*_PERSISTENCE_ENDPOINT` | `<endpoint de RDS>:5432` | Instancia RDS ([ADR-0026](docs/adr/ADR-0026-postgres-en-rds.md)); output `rds_endpoint` |
+| carts, admin | `CART_POSTGRES_HOST`, `DB_HOST` | `<endpoint de RDS>` | Ídem |
+| catalog, carts, orders, admin | Usuario y contraseña de la base (`RETAIL_*_USER`/`USERNAME`, `RETAIL_*_PASSWORD`, `CART_POSTGRES_USER`, `CART_POSTGRES_PASSWORD`, `DB_USER`, `DB_PASSWORD`) | Bloque `secrets` | Secreto que crea y administra RDS (su ARN está en el output `rds_master_user_secret_arn`) |
+| catalog, orders | `RETAIL_*_PERSISTENCE_SSLMODE` | `require` | RDS exige conexiones cifradas |
+| carts | `PGSSLMODE` | `require` | Ídem |
+| admin | `PGSSLMODE` | `no-verify` | Ídem: con `require`, la librería `pg` además valida el certificado de RDS y falla |
+| admin | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_JWT_SECRET` | Bloque `secrets` | Secreto `tero-<env>/admin` (JSON con `username`, `password` y `jwt_secret`). Terraform lo crea vacío y el valor se carga por CLI (ver [Despliegue en AWS](#despliegue-en-aws)); su ARN está en el output `admin_secret_arn` |
+| checkout | `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL` | `rediss://<endpoint de ElastiCache>:6379` | Redis en ElastiCache, cifrado en tránsito (por eso `rediss`) ([ADR-0030](docs/adr/ADR-0030-redis-en-elasticache.md)); output `redis_url` |
+| ui, checkout | `RETAIL_UI_ENDPOINTS_*`, `RETAIL_CHECKOUT_ENDPOINTS_ORDERS` | Iguales que en local (`http://catalog:8080`, …) | Service Connect resuelve los nombres de los servicios dentro del cluster, como lo hace Compose en local ([ADR-0033](docs/adr/ADR-0033-servicios-ecs-con-service-connect.md)) |
+
+`GIN_MODE` (catalog y orders) y `PORT` (carts) tienen el mismo valor que en local.
+
+#### Lambda de alertas
+
+La Lambda de [`lambda/alertas/`](lambda/alertas/README.md) recibe estas variables cuando se crea en AWS ([ADR-0031](docs/adr/ADR-0031-lambda-de-alertas-a-discord.md)):
+
+| Variable | Para qué | Valor |
+|---|---|---|
+| `WEBHOOK_SECRET_ARN` | Dónde leer la URL del webhook de Discord | ARN del secreto `tero-<env>/discord-webhook` (la URL es secreta: permite publicar en el canal) |
+| `AMBIENTE` | Se muestra en cada mensaje | `dev`, `test` o `prod` |
+| `RUNBOOK_URL` | Link "Qué hacer" de cada mensaje | URL del procedimiento de respuesta a las alarmas (no es secreta: es un archivo público del repositorio) |
+| `DISCORD_WEBHOOK_URL` | **Solo para probar en local**: la URL directa, sin Secrets Manager | No se define en AWS |
+
+### 4. En AWS: valores por ambiente (`.tfvars`)
+
+La misma configuración de Terraform crea los tres ambientes. Lo que cambia entre ellos está en [`infra/envs/`](infra/envs/) ([ADR-0009](docs/adr/ADR-0009-tfvars-por-ambiente.md)). Los valores entre paréntesis no están en el archivo: son el valor por defecto de [`infra/variables.tf`](infra/variables.tf).
+
+| Variable | Para qué | dev | test | prod |
+|---|---|---|---|---|
+| `env` | Nombre del ambiente; tiene que coincidir con el workspace de Terraform | `dev` | `test` | `prod` |
+| `vpc_cidr` | Rango de IPs de la VPC (uno distinto por ambiente) | `10.0.0.0/16` | `10.1.0.0/16` | `10.2.0.0/16` |
+| `enable_nat_gateway` | Salida a internet de las subredes privadas. **Sin NAT, las tareas no pueden bajar las imágenes de ECR, leer Secrets Manager ni mandar logs** ([ADR-0010](docs/adr/ADR-0010-salida-internet-subredes-privadas.md)) | `true` | (`false`) | `false` |
+| `enable_rds` | Crea la base de datos en RDS. Sin base no se crean los services | `true` | (`false`) | `true` |
+| `enable_redis` | Crea Redis en ElastiCache. Sin Redis no se crea checkout | `true` | (`false`) | `true` |
+| `enable_container_insights` | Métricas de CPU, memoria y red por servicio ([ADR-0018](docs/adr/ADR-0018-container-insights.md), [ADR-0035](docs/adr/ADR-0035-alarmas-de-cloudwatch.md)) | `true` | (`false`) | `true` |
+| `log_retention_days` | Días que se guardan los logs en CloudWatch ([ADR-0024](docs/adr/ADR-0024-logs-en-cloudwatch.md)) | `7` | `7` | `30` |
+| `fargate_base` | Tareas que corren siempre en Fargate normal; el resto va a Fargate Spot, más barato ([ADR-0017](docs/adr/ADR-0017-capacity-providers.md)) | (`0`) | (`0`) | `1` |
+| `db_backup_retention_period` | Días de backups automáticos de RDS | (`1`) | (`1`) | `7` |
+| `db_deletion_protection` / `db_skip_final_snapshot` | Protegen la base contra un borrado accidental | (`false` / `true`) | (`false` / `true`) | `true` / `false` |
+| `secrets_recovery_window_in_days` | Días para recuperar un secreto borrado | (`0`) | (`0`) | `7` |
+| `redis_snapshot_retention_limit` | Días de snapshots de Redis | (`0`) | (`0`) | `1` |
+| `alb_deletion_protection` | Impide borrar el load balancer | (`false`) | (`false`) | `true` |
+| `aws_region` | Región de AWS | (`us-east-2`) | (`us-east-2`) | (`us-east-2`) |
+
+Los `enable_*` cobran por hora: se prenden para trabajar o demostrar y se apagan después ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md)).
+
+`image_tag` no está en ningún `.tfvars`: es el tag de las imágenes que despliegan los services (el SHA del commit) y se pasa con `-var image_tag=<SHA>`. El pipeline lo pasa solo; **en un `terraform apply` manual hay que pasarlo siempre**, porque sin él Terraform borra los services ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md); ver [Despliegue en AWS](#despliegue-en-aws)).
+
+### 5. Pipeline: secrets y variables de GitHub Actions
+
+Se configuran en GitHub, en **Settings → Secrets and variables → Actions**. Lo secreto va en **Secrets** (GitHub lo oculta en los logs) y lo demás en **Variables**, a la vista del equipo ([ADR-0015](docs/adr/ADR-0015-credenciales-aws-ci.md)).
+
+| Tipo | Nombre | Para qué |
+|---|---|---|
+| Secret | `AWS_ACCESS_KEY_ID` | Access key del usuario IAM `tero-ci` (sin acceso a la consola) |
+| Secret | `AWS_SECRET_ACCESS_KEY` | Secret key de `tero-ci` |
+| Secret | `SONAR_TOKEN` | Token del análisis de calidad en SonarQube Cloud ([ADR-0028](docs/adr/ADR-0028-calidad-con-sonarqube-cloud.md)) |
+| Variable | `AWS_REGION` | `us-east-2` |
+| Variable | `ECR_REGISTRY` | URL del registry de ECR de la cuenta. Las imágenes se publican como `${ECR_REGISTRY}/tero-<servicio>:<SHA>` ([ADR-0019](docs/adr/ADR-0019-imagenes-etiquetadas-con-sha.md)) |
+
+Además, el repositorio tiene los environments `dev`, `test` y `prod` (**Settings → Environments**). El job de despliegue usa `dev`.
 
 ---
 
