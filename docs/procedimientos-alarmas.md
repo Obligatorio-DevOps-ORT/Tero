@@ -81,10 +81,10 @@ Si la métrica deja de llegar, la alarma también se dispara: que no haya datos 
 | Lo que se ve | Causa probable | Qué hacer |
 | --- | --- | --- |
 | `desiredCount` es 0 | Alguien apagó el service a propósito (0 lo apaga sin borrarlo) | Confirmar con el equipo si fue intencional; si no, volver a subirlo a 1 con `aws ecs update-service --cluster tero-dev --service <servicio> --desired-count 1` |
-| Un despliegue nuevo no arranca | La imagen nueva falla al iniciar | El circuit breaker corta el despliegue y vuelve solo a la versión anterior ([ADR-0033](adr/ADR-0033-servicios-ecs-con-service-connect.md)); el job "Despliegue a dev" falla y dice qué service hizo rollback ([ADR-0034](adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). Corregir el código con un PR nuevo. En el primer despliegue de un service no hay versión anterior a la que volver |
-| `CannotPullContainerError` | La imagen con ese tag no está en ECR (retención, ver ADR-0013) o falta permiso | Comprobar en ECR que exista la imagen con el SHA desplegado; si no, volver a desplegar un SHA que sí exista |
+| Un despliegue nuevo no arranca | La imagen nueva falla al iniciar | El circuit breaker corta el despliegue y vuelve solo a la versión anterior ([ADR-0033](adr/ADR-0033-servicios-ecs-con-service-connect.md)); el job "Despliegue a dev" falla y dice qué service hizo rollback ([ADR-0034](adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). Corregir el código con un PR nuevo, o revertir el merge (ver [Cómo revertir un despliegue](#cómo-revertir-un-despliegue)). En el primer despliegue de un service no hay versión anterior a la que volver |
+| `CannotPullContainerError` | La imagen con ese tag no está en ECR (retención, ver ADR-0013) o falta permiso | Comprobar en ECR que exista la imagen con el SHA desplegado. Si no está, la forma segura es que el pipeline publique una nueva: un merge a `main` construye la imagen y la despliega. Un `apply` manual con otro SHA tiene los mismos riesgos que en "Empezó después de un despliegue" (alb-5xx) |
 | `ResourceInitializationError` al leer secretos | La tarea no puede leer Secrets Manager | Revisar que el secreto exista y que el rol de ejecución tenga permiso |
-| La tarea arranca y se cae enseguida, en loop | Error de la aplicación al iniciar (por ejemplo, cart no reintenta la conexión a Postgres; admin se cae si la base no responde, issue #120) | Leer los logs; comprobar que RDS esté disponible; si el problema vino con un despliegue, ver la fila anterior |
+| La tarea arranca y se cae enseguida, en loop | Error de la aplicación al iniciar (por ejemplo, cart no reintenta la conexión a Postgres; admin se cae si la base no responde, issue #120) | Leer los logs; comprobar que RDS esté disponible; si el problema vino con un despliegue, ver "Un despliegue nuevo no arranca" y "Cómo revertir un despliegue" |
 | `stoppedReason` dice que la tarea Spot fue interrumpida (dev y test) | AWS recuperó la capacidad de Fargate Spot (ADR-0017) | Normalmente ECS lanza otra tarea solo; esperar unos minutos. Si se repite seguido, considerar Fargate común |
 | Solo ui o admin: el target group los marca *unhealthy* | No responden `200` en `GET /health` (el ALB prueba cada 15 s y los saca después de 3 fallos) | Revisar los logs y el target group en la consola (EC2 → Target groups → `tero-<env>-ui` o `-admin` → Targets) |
 
@@ -156,13 +156,32 @@ Se dispara con 5 o más errores en 5 minutos. Si no hay tráfico (no hay datos),
 | ELB 5xx (`502`/`503`), targets *unhealthy* | ui o admin sin tareas sanas | Seguir el procedimiento de [sin-tareas](#sin-tareas) |
 | Target 5xx con errores de conexión a la base | RDS no disponible o credenciales incorrectas | Revisar el estado de RDS en la consola y el secreto de la base |
 | Target 5xx en el checkout | Redis (ElastiCache) no responde o está lleno (las claves no vencen, ver ADR-0030) | Revisar el estado y la memoria de ElastiCache |
-| Empezó después de un despliegue | Error en el código nuevo que no impide arrancar (el circuit breaker no lo detecta, porque las tareas siguen corriendo) | Abrir un issue con los logs y corregir con un PR; si es urgente, volver a desplegar el SHA anterior con `-var image_tag=<SHA>` |
+| Empezó después de un despliegue | Error en el código nuevo que no impide arrancar (el circuit breaker no lo detecta, porque las tareas siguen corriendo) | Abrir un PR con `git revert` del merge que trajo el error: `main` vuelve al código bueno y el pipeline lo despliega como cualquier cambio ([ADR-0034](adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). Ver [Cómo revertir un despliegue](#cómo-revertir-un-despliegue) más abajo. Solo en una urgencia, mientras tanto: `terraform apply` manual con `-var image_tag=<SHA anterior>`, sin que haya un despliegue del pipeline corriendo; el error vuelve con el próximo merge si no se hace el revert |
 
 ### Cuándo se cierra
 
 Cuando llega el mensaje **OK** (verde) de `tero-<env>-alb-5xx`: en los últimos 5 minutos hubo menos de 5 errores.
 Conviene abrir la tienda y hacer una compra de prueba para confirmar que el usuario ya no ve errores,
 y dejar en el hilo del mensaje la causa y qué se hizo.
+
+---
+
+## Cómo revertir un despliegue
+
+Si un merge a `main` trajo un error, se deshace con un commit nuevo que revierte ese merge, por un PR como cualquier cambio:
+
+```bash
+git switch main
+git pull
+git switch -c revert/<descripcion-corta>
+git log --merges --oneline -5          # buscar el SHA del merge que trajo el error
+git revert -m 1 <sha-del-merge>
+git push -u origin revert/<descripcion-corta>
+```
+
+`-m 1` indica que se conserva el lado de `main` (el primer padre del merge) y se deshace lo que trajo la rama.
+Al mergear el PR, el pipeline despliega `main` sin el cambio. Después, el arreglo va en un PR nuevo, en una rama creada desde `main`.
+Ojo: Git considera que los commits revertidos ya están en `main`, así que volver a mergear la rama original no los trae de nuevo. Para recuperar el cambio original, la rama del arreglo empieza revirtiendo el revert (`git revert <sha-del-revert>`) y después suma la corrección.
 
 ---
 
