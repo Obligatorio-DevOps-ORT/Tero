@@ -1,6 +1,17 @@
 locals {
   # Mantener igual que local.services en infra/global/main.tf (repos ECR): si se agrega o se saca un servicio, cambiar las dos listas
   services = ["catalog", "cart", "orders", "checkout", "ui", "admin"]
+
+  # Los 6 services de infra/services.tf, para las alarmas y el dashboard. Con [*], un service que no se crea
+  # (count = 0, por ejemplo sin image_tag) da una lista vacia y no aparece. Si se agrega un service nuevo, sumarlo aca
+  ecs_service_names = toset(concat(
+    module.catalog[*].service_name,
+    module.cart[*].service_name,
+    module.orders[*].service_name,
+    module.checkout[*].service_name,
+    module.ui[*].service_name,
+    module.admin[*].service_name,
+  ))
 }
 
 resource "terraform_data" "env_guard" {
@@ -141,18 +152,22 @@ resource "aws_ecs_task_definition" "init_db" {
 module "alarms" {
   source = "./modules/alarms"
 
-  name = "tero-${var.env}"
-  # Los 6 services de infra/services.tf. Con [*], un service que no se crea (count = 0, por ejemplo sin image_tag)
-  # da una lista vacia y no tiene alarma. Si se agrega un service nuevo, sumarlo aca
-  services = toset(concat(
-    module.catalog[*].service_name,
-    module.cart[*].service_name,
-    module.orders[*].service_name,
-    module.checkout[*].service_name,
-    module.ui[*].service_name,
-    module.admin[*].service_name,
-  ))
+  name              = "tero-${var.env}"
+  services          = local.ecs_service_names
   cluster_name      = module.ecs_cluster.cluster_name
   alb_arn_suffix    = module.alb.arn_suffix
   enable_sin_tareas = var.enable_container_insights
+}
+
+module "dashboard" {
+  source = "./modules/dashboard"
+  # Solo donde Container Insights esta prendido (dev y prod): sin el, los graficos de ECS quedan vacios (ADR-0037)
+  count = var.enable_container_insights ? 1 : 0
+
+  name           = "tero-${var.env}"
+  aws_region     = var.aws_region
+  cluster_name   = module.ecs_cluster.cluster_name
+  services       = local.ecs_service_names
+  alb_arn_suffix = module.alb.arn_suffix
+  alarm_arns     = module.alarms.alarm_arns
 }

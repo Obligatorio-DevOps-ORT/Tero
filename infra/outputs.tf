@@ -87,3 +87,8 @@ output "alertas_sns_topic_arn" {
   description = "ARN del tema SNS de las alarmas, para suscribir la Lambda de alertas (S4-09)"
   value       = module.alarms.sns_topic_arn
 }
+
+output "dashboard_url" {
+  description = "Link al dashboard de CloudWatch del ambiente (null donde Container Insights esta apagado, como en test)"
+  value       = one(module.dashboard[*].url)
+}
