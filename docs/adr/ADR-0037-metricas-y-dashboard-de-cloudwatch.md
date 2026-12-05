@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-04
 - **Decisores:** @RominaRamon10
-- **Tarea / PRs:** S4-05 (#57) y S4-06 (#58), PR #N. Se apoya en S4-07 (#143, alarmas) y S4-13 (#151, procedimientos de respuesta)
+- **Tarea / PRs:** S4-05 (#57) y S4-06 (#58), PR #153. Se apoya en S4-07 (#143, alarmas) y S4-13 (#151, procedimientos de respuesta)
 
 ## Contexto
 
