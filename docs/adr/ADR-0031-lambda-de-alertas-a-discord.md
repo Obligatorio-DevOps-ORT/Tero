@@ -1,11 +1,9 @@
 # ADR-0031: Lambda de alertas que notifica en Discord
 
-- **Estado:** Aceptada, con un punto pendiente
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** @Mariocgf, @nicokuro, @RominaRamon10
-- **Tarea / PRs:** S4-08 (#60), PR #136. La creación con Terraform va en S4-09
-
-> **Pendiente de decisión:** si se suscribe también un mail al tema SNS como respaldo cuando falla Discord. Lo decide el equipo en S4-09 o en el repaso final (S5-15).
+- **Tarea / PRs:** S4-08 (#60), PR #136. La creación con Terraform se hizo en S4-09 ([ADR-0040](ADR-0040-lambda-de-alertas-con-terraform.md)).
 
 ## Contexto
 
@@ -48,9 +46,9 @@ CloudWatch Alarm → SNS → Lambda (lambda/alertas/) → webhook de Discord
 - **Lo que aceptamos:** si Discord está caído o se borra el webhook, la notificación se pierde después de los reintentos. Lambda y SNS entran en la capa gratuita; el secreto cuesta USD 0,40 por mes por ambiente.
 - **Qué haría cambiar esta decisión:** si el equipo pasara a usar Slack (cambian `armar_mensaje`, por el formato del JSON, y `HOSTS_PERMITIDOS`, para aceptar `hooks.slack.com`), o si se pidiera no depender de servicios fuera de AWS (pasar a mail por SES).
 - **Pendientes:**
-  - S4-09: crear la Lambda, el tema SNS, el secreto y los permisos con Terraform (detalle en `lambda/alertas/README.md`).
-  - Opcional: suscribir también un mail directo al tema SNS como respaldo si falla Discord.
-  - S4-13: reemplazar `RUNBOOK_URL` por el link al procedimiento de respuesta.
+  - ~~S4-09: crear la Lambda, el tema SNS, el secreto y los permisos con Terraform~~ Hecho en S4-09 ([ADR-0040](ADR-0040-lambda-de-alertas-con-terraform.md)); el tema lo creó S4-07.
+  - ~~Opcional: suscribir también un mail directo al tema SNS como respaldo si falla Discord~~ Decidido en S4-09: sin mail ([ADR-0040](ADR-0040-lambda-de-alertas-con-terraform.md)).
+  - ~~S4-13: reemplazar `RUNBOOK_URL` por el link al procedimiento de respuesta~~ Hecho: apunta a `docs/procedimientos-alarmas.md`.
   - S5-02: captura del mensaje en Discord como evidencia.
 
 ## Uso de IA
