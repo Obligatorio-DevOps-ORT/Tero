@@ -171,3 +171,19 @@ module "dashboard" {
   alb_arn_suffix = module.alb.arn_suffix
   alarm_arns     = module.alarms.alarm_arns
 }
+
+module "alertas" {
+  source = "./modules/alertas"
+
+  name          = "tero-${var.env}"
+  ambiente      = var.env
+  sns_topic_arn = module.alarms.sns_topic_arn
+  runbook_url   = "https://github.com/Obligatorio-DevOps-ORT/Tero/blob/main/docs/procedimientos-alarmas.md"
+
+  source_file = "${path.root}/../lambda/alertas/handler.py"
+  # Dentro de .terraform/, que ya esta en .gitignore: el zip es un artefacto, no se versiona
+  output_path = "${path.root}/.terraform/alertas.zip"
+
+  retention_days          = var.log_retention_days
+  recovery_window_in_days = var.secrets_recovery_window_in_days
+}

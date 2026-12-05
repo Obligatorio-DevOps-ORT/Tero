@@ -1,3 +1,7 @@
 # init-db.sql lo lee Terraform con file() (task de init-db): con LF en todos los clones,
 # el plan da igual desde Windows y desde el CI
 *.sql text eol=lf
+
+# La Lambda de alertas se empaqueta con archive_file: con LF en todos los clones,
+# el hash del zip da igual desde Windows y desde el CI (si no, se actualiza en cada apply)
+lambda/**/*.py text eol=lf
