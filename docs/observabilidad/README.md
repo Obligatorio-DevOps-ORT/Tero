@@ -1,4 +1,6 @@
-# Observabilidad: métricas de los servicios con Container Insights
+# Observabilidad: métricas y logs de los servicios
+
+> Este documento tiene dos partes: las **métricas** con Container Insights (S4-05, secciones 1 a 5) y los **logs centralizados** en CloudWatch Logs (S3-12 y S3-13, secciones 6 a 8, más abajo en [Logs centralizados](#logs-centralizados)).
 
 Evidencia de la tarea **S4-05** (issue [#57](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/57)): recolectar métricas de CPU, memoria y red de los 6 microservicios desplegados en ECS. Cubre la sección 8 de la letra ("Recolectar métricas de infraestructura (CPU, memoria, red)") y la observación 6 del auditor (métricas sin recolectar).
 
@@ -104,4 +106,87 @@ Vista **Performance monitoring → Services** del cluster `tero-dev`, última ho
 - **Container Insights con observabilidad mejorada (enhanced):** agrega métricas por tarea y por contenedor. Como publica muchas más métricas, cuesta más créditos, y la letra se cumple con métricas por servicio. Por eso la consola muestra "Metrics cannot be displayed" en los cuadros de Tasks y Containers.
 - **Container Health en 0:** las task definitions no tienen health check dentro del contenedor (catalog y orders usan imágenes distroless, sin shell ni `curl`). La salud se controla con el health check del ALB (ui y admin) y con las alarmas `sin-tareas` (los 6 servicios).
 - **Métricas de aplicación (`/metrics` de Prometheus en cart, orders y catalog):** las cubre la tarea S4-19; Container Insights no las recolecta.
-- **Dashboard propio:** lo crea la tarea S4-06 (issue [#58](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/58)) con Terraform, a partir de estas métricas.
+- **Dashboard propio:** lo crea la tarea S4-06 (issue [#58](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/58)) con Terraform, a partir de estas métricas: módulo `infra/modules/dashboard` y [ADR-0037](../adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md).
+
+## Logs centralizados
+
+Evidencia de la sección 8 de la letra (logs de todos los servicios en una plataforma única, con un formato estructurado que permita buscar y filtrar) para las tareas **S3-12** (logs a CloudWatch, [PR #121](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/121)) y **S3-13** (logs en JSON, [PR #119](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/119)). La verificación se hizo en dev al cerrar el hito S3-10, en el issue [#44](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/44), entre el 29/11 y el 05/12. Las capturas se copiaron acá desde los comentarios del issue para que queden en el repositorio.
+
+| | |
+| --- | --- |
+| **Plataforma** | CloudWatch Logs, con un log group por servicio y ambiente: `/ecs/tero-<env>/<servicio>` ([ADR-0024](../adr/ADR-0024-logs-en-cloudwatch.md)). Más `/ecs/tero-<env>/init-db` (la tarea que crea las bases) y `/aws/rds/instance/tero-<env>-postgres/postgresql` (los logs de la base) |
+| **Formato** | Una línea JSON por evento con un esquema común a los 6 servicios: `time` (UTC), `level` (`INFO`, `WARN` o `ERROR`), `msg` y `service`; en cada request además `method`, `path` (sin la query), `status` y `duration_ms` ([ADR-0023](../adr/ADR-0023-formato-comun-de-logs.md)). No se registran `/health`, cuerpos, cookies, headers ni IP |
+| **Retención** | 7 días en dev y test, 30 días en prod (`log_retention_days` de cada `.tfvars`) |
+| **Cómo se consulta** | CloudWatch → **Logs Insights** → elegir uno o varios log groups, el rango de tiempo, y correr una consulta. Como el JSON ya viene separado en campos, CloudWatch los reconoce solo y se puede filtrar y agrupar por cualquiera |
+
+Detalle a tener en cuenta: el log group de cart es `/ecs/tero-<env>/cart` (como la carpeta y el repositorio de ECR), pero en el JSON el campo `service` dice `carts`, que es el nombre del servicio en la red.
+
+### 6. Cada línea llega separada en campos
+
+```
+fields @timestamp, service, level, msg, method, path, status, duration_ms
+| sort @timestamp desc
+```
+
+Log group `/ecs/tero-dev/catalog`, 04/12/2026 entre las 11:35 y las 11:55 (hora de Uruguay; la consola muestra la hora en UTC, 14:35 a 14:55), con catalog recién desplegado en ECS ([PR #141](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/141)). Después de navegar la tienda aparecen los `GET` a `/catalog/products` y `/catalog/tags`, todos con `200`. Cada campo sale en su propia columna: no hay texto libre que parsear ni líneas `[GIN-debug]` (catalog corre con `GIN_MODE=release`).
+
+![Logs Insights: los logs de catalog separados en campos](06-logs-insights-campos-separados.png)
+
+### 7. Los 6 servicios en una misma consulta
+
+Con los 6 log groups elegidos a la vez:
+
+```
+filter msg = "request"
+| stats count(*) as requests by service, method, status
+| sort service asc
+```
+
+04/12/2026 alrededor de las 21:00 (hora de Uruguay; 00:00 UTC en la consola), con los 6 servicios en la imagen `675546b` ([PR #146](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/146)), después de una compra completa hecha por los tests de Newman del pipeline y otra desde la tienda (las dos órdenes aparecen en el admin). Cuenta los requests de cada servicio por método y código de estado: es la vista que permite ver de un vistazo qué servicio está devolviendo errores.
+
+Qué se ve: los 6 servicios aparecen en la misma tabla y **no hay ningún 5xx**. Los `201` de checkout y orders son las órdenes creadas, y el `202` del `DELETE` de carts es un producto sacado del carrito. El `401` de admin es la consulta de sesión (`/auth/me`) que hace la página antes del login: es lo esperado. Los `404` de ui se investigan en la sección siguiente.
+
+![Logs Insights: requests de los 6 servicios por método y estado](07-logs-insights-requests-por-servicio.png)
+
+### 8. Investigar un código de estado: los 404 de ui
+
+```
+filter msg = "request" and status = 404
+| stats count(*) as requests by method, path
+```
+
+Log group `/ecs/tero-dev/ui`, 04/12/2026 por la noche (hora de Uruguay). Los 404 no son fallas de la aplicación: son pedidos a rutas que Tero no tiene. Aparecen porque el ALB es público:
+
+| Ruta | Pedidos | Quién la pide |
+| --- | --- | --- |
+| `GET /.env` | 2 | Bots que recorren direcciones públicas buscando archivos `.env` olvidados, con contraseñas. Tero no lo expone: el `.env` no entra en las imágenes (`.dockerignore`) y en AWS los secretos están en Secrets Manager |
+| `GET /favicon.ico` | 2 | El navegador, que pide el ícono de la pestaña |
+| `GET /sellers.json` | 1 | Un crawler de publicidad, que busca ese archivo estándar en cualquier sitio |
+| `POST /` | 1 | Un bot que prueba enviar datos a la raíz | Este tipo de consulta es el primer paso de los procedimientos de [`docs/procedimientos-alarmas.md`](../procedimientos-alarmas.md).
+
+![Logs Insights: los 404 de ui agrupados por ruta](08-logs-insights-404-ui.png)
+
+### Otras consultas útiles
+
+Errores y avisos de todos los servicios (elegir los 6 log groups):
+
+```
+filter level in ["ERROR", "WARN"]
+| fields @timestamp, service, level, msg
+| sort @timestamp desc
+```
+
+Requests lentos, de más de 1 segundo:
+
+```
+filter msg = "request" and duration_ms > 1000
+| fields @timestamp, service, method, path, status, duration_ms
+| sort duration_ms desc
+```
+
+Cantidad de requests y tiempo de respuesta (promedio y p95) por servicio:
+
+```
+filter msg = "request"
+| stats count(*) as requests, avg(duration_ms) as promedio_ms, pct(duration_ms, 95) as p95_ms by service
+```
