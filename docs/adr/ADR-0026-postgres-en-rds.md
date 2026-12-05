@@ -55,10 +55,10 @@
   - con `enable_rds = false` se pierden los datos de dev.
 - **Qué haría cambiar esta decisión:** necesidad de alta disponibilidad real (Multi-AZ en prod) o de aislar datos entre servicios (un usuario por base).
 - **Pendientes:**
-  - Antes de desplegar catalog en dev (S3-04), poner `enable_rds = true` en `dev.tfvars`. Un `apply` sin ese valor, o el `apply` desde el pipeline (S3-19), destruye la base.
-  - Correr `init-db.sql` una vez por ambiente.
-  - Test queda sin RDS hasta que se levante el ambiente: en S4-01, poner `enable_rds = true` en `test.tfvars`.
-  - En el primer `apply` de prod (S4-01), confirmar que la cuenta acepte 7 días de retención de backups. Si el plan gratuito lo limita, el error aparece recién en el `apply`. En ese caso, bajar el valor y actualizar este ADR.
+  - **Hecho (S3-04):** `enable_rds = true` en `dev.tfvars`. Un `apply` sin ese valor, o el `apply` desde el pipeline (S3-19), destruye la base.
+  - **Hecho:** `init-db.sql` corrido una vez por ambiente: dev el 2026-12-03, test y prod el 2026-12-04 (S4-01, [ADR-0037](ADR-0037-ambientes-test-y-prod.md)).
+  - **Hecho (S4-01):** `enable_rds = true` en `test.tfvars`.
+  - **Confirmado en el primer `apply` de prod (S4-01, 2026-12-04): el plan gratuito no aceptaba 7 días.** RDS respondió `FreeTierRestrictionError` con 7, 4 y 2 días, y solo aceptaba 1. Además, el plan gratuito admite como máximo 2 instancias de RDS, y dev y test ya las ocupaban. En lugar de bajar el valor, la cuenta pasó al plan pago ([ADR-0037](ADR-0037-ambientes-test-y-prod.md)), y prod quedó con los 7 días de esta decisión.
   - El snapshot final de prod tiene nombre fijo (`tero-prod-postgres-final`). Si prod se destruye, se recrea y se vuelve a destruir, el segundo `destroy` falla porque ese snapshot ya existe. Antes de ese segundo `destroy`, borrar el snapshot viejo (o copiarlo con otro nombre si hay que conservarlo).
 
 ## Uso de IA

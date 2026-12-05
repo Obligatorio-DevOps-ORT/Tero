@@ -30,17 +30,18 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0011](ADR-0011-security-groups.md) | Cuatro security groups con reglas entre SGs | Aceptada |
 | [ADR-0012](ADR-0012-repositorios-ecr-compartidos.md) | Repositorios ECR compartidos en un root separado | Aceptada |
 | [ADR-0013](ADR-0013-configuracion-repositorios-ecr.md) | Configuración de ECR: tags inmutables, escaneo y retención | Aceptada, con un punto pendiente |
-| [ADR-0014](ADR-0014-cuenta-aws-propia.md) | Cuenta AWS propia en `us-east-2` en lugar del Learner Lab | Aceptada, con un punto pendiente |
+| [ADR-0014](ADR-0014-cuenta-aws-propia.md) | Cuenta AWS propia en `us-east-2` en lugar del Learner Lab | Aceptada |
 | [ADR-0015](ADR-0015-credenciales-aws-ci.md) | Credenciales del CI: un usuario IAM `tero-ci` con claves de acceso y permisos de administrador | Aceptada |
 | [ADR-0016](ADR-0016-computo-fargate.md) | Cómputo del cluster ECS con Fargate | Aceptada |
 | [ADR-0017](ADR-0017-capacity-providers.md) | Fargate Spot en dev y test; en prod, 1 task on-demand fija | Aceptada |
-| [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod (excepción en dev hasta la defensa) | Aceptada |
+| [ADR-0018](ADR-0018-container-insights.md) | Container Insights activado solo en prod (excepciones en dev y test hasta la defensa) | Aceptada |
 | [ADR-0026](ADR-0026-postgres-en-rds.md) | Postgres en RDS, una instancia para las tres bases, apagada por defecto | Aceptada |
 | [ADR-0027](ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md) | Credenciales en Secrets Manager, sin valores en el state | Aceptada |
 | [ADR-0030](ADR-0030-redis-en-elasticache.md) | Redis en ElastiCache, un replication group de un nodo, cifrado y apagado por defecto | Aceptada |
 | [ADR-0032](ADR-0032-alb-con-ruteo-por-path.md) | Un ALB por ambiente, con admin ruteado por path en el mismo listener | Aceptada |
 | [ADR-0033](ADR-0033-servicios-ecs-con-service-connect.md) | Servicios de ECS con un módulo reutilizable, Service Connect y un execution role aparte para admin | Aceptada |
 | [ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md) | Los otros 5 servicios en ECS: SSL según el driver, estrategia de capacity providers declarada y clientes de Service Connect después de los servidores | Aceptada |
+| [ADR-0037](ADR-0037-ambientes-test-y-prod.md) | Test y prod: test liviano, NAT fijo, primer despliegue sin imagen, cuenta en el plan pago y prod hibernado hasta la defensa | Aceptada |
 
 ### CI/CD, contenedores y seguridad
 

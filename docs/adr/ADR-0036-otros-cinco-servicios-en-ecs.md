@@ -89,9 +89,9 @@
   - que se exija validar el certificado: `verify-full` en los drivers de Go y Python, y `require` con el bundle de CA en admin;
   - que se agreguen más servicios: ahí conviene pasar a `for_each`.
 - **Pendientes:**
-  - después del merge: `apply` en dev con el SHA del merge (orders con la imagen nueva), el flujo de compra completo y, para #44, la consulta de Logs Insights con requests reales y su captura, repetida en los 6 log groups (en cart, el campo `service` dice `carts`);
+  - **Hecho (2026-12-04): la verificación después del merge.** Dev se despliega desde el pipeline en cada push a `main` (#142), y cart volvió a funcionar con las dependencias fijadas en #145. Con la imagen `675546b`, Newman (#146) hizo la compra completa (catálogo, carrito, checkout y orden, con `201`), la orden aparece en admin y en #44 está la consulta de Logs Insights sobre los 6 log groups, con los requests de orders (en cart, el campo `service` dice `carts`). La captura de catalog ya estaba en #44 desde antes del merge;
   - probar `readonly_root_filesystem` en cart, checkout, ui y admin;
-  - si el PR de alarmas (S4-07, #143) se mergea antes que este, sumar los otros 5 services a la alarma de "sin tareas" (`module.alarms`, en `infra/main.tf`); si se mergea después, lo suma ese PR.
+  - **Hecho:** el PR de alarmas (S4-07, #143) se mergeó después que este y suma los 6 services a la alarma de "sin tareas" (`module.alarms`, en `infra/main.tf`).
 
 ## Uso de IA
 
