@@ -12,7 +12,7 @@
   - **revertir el merge con un PR:** pasa por revisión, build y la promoción completa, más de 30 minutos. Con un error en prod es mucho;
   - **`terraform apply -var image_tag=<SHA anterior>` desde una PC:** necesita credenciales de AWS en la máquina de quien lo corre (no todos las tienen) y es un cambio fuera del pipeline, sin registro.
 - **La defensa lo pide en vivo:** la parte "Hacer" (10 minutos) da como primer ejemplo "volver a una versión anterior", y el auditor elige quién lo ejecuta.
-- **Las imágenes ya están en ECR:** cada merge publica las 6 con el SHA como tag, inmutable ([ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)). ECR conserva las 5 últimas de cada servicio ([ADR-0013](ADR-0013-configuracion-repositorios-ecr.md)).
+- **Las imágenes ya están en ECR:** cada merge publica las 6 con el SHA como tag, inmutable ([ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)). ECR conserva las 10 últimas de cada servicio ([ADR-0013](ADR-0013-configuracion-repositorios-ecr.md)).
 
 ## Decisión
 
@@ -39,7 +39,7 @@
 
 | Opción | A favor | En contra |
 | --- | --- | --- |
-| **Workflow manual + revert con PR (elegida)** | Unos 5 minutos en dev, sin credenciales en ninguna PC; queda registrado quién lo pidió, con qué SHA y, en prod, quién aprobó. Mismas verificaciones que un despliegue normal | `main` y lo que corre quedan distintos hasta el revert. Solo vuelve hasta 5 merges atrás. No sirve para cambios de infraestructura |
+| **Workflow manual + revert con PR (elegida)** | Unos 5 minutos en dev, sin credenciales en ninguna PC; queda registrado quién lo pidió, con qué SHA y, en prod, quién aprobó. Mismas verificaciones que un despliegue normal | `main` y lo que corre quedan distintos hasta el revert. Solo vuelve hasta 10 merges atrás. No sirve para cambios de infraestructura |
 | Solo revert con PR | `main` siempre igual a lo que corre; sirve también para infraestructura | Más de 30 minutos y necesita a otro integrante para revisar, con el error en producción mientras tanto |
 | `terraform apply` con un SHA anterior desde una PC | Rápido | Credenciales de AWS en la PC; sin registro ni verificación; quien no tiene credenciales no puede hacerlo |
 | Volver a correr el despliegue de un run viejo (*Re-run jobs*) | Ya existe, sin código nuevo | Re-ejecuta también los jobs que dependen de él, y aplica el Terraform de ese commit viejo |
@@ -52,13 +52,13 @@
   - el rollback pasa por las mismas verificaciones que un despliegue, así que se sabe que la versión anterior quedó corriendo y funciona;
   - en prod sigue haciendo falta la aprobación de otro integrante.
 - **Lo que aceptamos:**
-  - **solo vuelve hasta 5 merges atrás**, por la retención de ECR. Cuentan todos los merges, también los de documentación: cada uno publica las 6 imágenes;
+  - **solo vuelve hasta 10 merges atrás**, por la retención de ECR. Cuentan todos los merges, también los de documentación: cada uno publica las 6 imágenes;
   - **no revierte cambios de base de datos:** si una versión nueva cambió el esquema o los datos, volver a la imagen anterior no los deshace. Hasta hoy ninguna versión migra esquemas: las bases las crea `init-db` una sola vez ([ADR-0038](ADR-0038-ambientes-test-y-prod.md));
   - **`main` y lo que corre quedan distintos** hasta el revert o el arreglo: el rollback es una parada de emergencia, no la solución.
-- **Qué haría cambiar esta decisión:** que las versiones empiecen a migrar el esquema de las bases (haría falta una migración de vuelta junto con el rollback), o que se necesite volver más de 5 merges atrás (subir la retención de ECR).
+- **Qué haría cambiar esta decisión:** que las versiones empiecen a migrar el esquema de las bases (haría falta una migración de vuelta junto con el rollback), o que se necesite volver más de 10 merges atrás (subir la retención de ECR).
 - **Pendientes:**
   - probar el rollback en dev y documentarlo con capturas en [`docs/rollback.md`](../rollback.md);
-  - subir la retención de ECR a 10 imágenes, si Infra lo aplica en `infra/global` (cierra el punto pendiente del ADR-0013).
+  - ~~subir la retención de ECR a 10 imágenes, si Infra lo aplica en `infra/global`~~ Hecho: 10 imágenes en `infra/global` (ver el [ADR-0013](ADR-0013-configuracion-repositorios-ecr.md)).
 
 ## Uso de IA
 

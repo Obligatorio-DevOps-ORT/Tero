@@ -36,7 +36,7 @@ Los pasos detallados, y cómo recuperar el cambio más adelante (revirtiendo el 
 
 ## Límites
 
-- **Hasta 5 merges atrás:** ECR conserva las 5 últimas imágenes de cada servicio ([ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md)). Cuentan todos los merges, también los de documentación. Para ver qué hay:
+- **Hasta 10 merges atrás:** ECR conserva las 10 últimas imágenes de cada servicio ([ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md)). Cuentan todos los merges, también los de documentación. Para ver qué hay:
 
   ```bash
   aws ecr describe-images --repository-name tero-catalog \
