@@ -56,6 +56,7 @@ Primera corrida (S2-08): **74 hallazgos HIGH/CRITICAL, todos con parche**. Se re
 | orders (Go) | 21 | 2 | **Remediado:** `pgx`, `x/crypto`, `x/net` y `x/text` actualizados; Go 1.24 → 1.26 | PR [#115](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/115) |
 | ui, admin, cart | 0 | 0 | — | — |
 | checkout: `cross-spawn` 7.0.6, CVE-2026-137199 (publicado el 01/12) | 1 | 1 | **Remediado:** `cross-spawn` 7.1.0. Como esa versión tenía menos de 7 días, requirió una **excepción temporal** al age gate de Yarn (ver sección 3) | PR [#129](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/129) |
+| checkout: `cross-spawn` 7.1.0, CVE-2026-137197 (HIGH, detectado el 06/12) | 1 | 0 | **Remediado:** `cross-spawn` 7.1.1 (publicada el 28/11: ya cumple los 7 días del age gate, así que no necesita excepción). Con este cambio se quita también la excepción de 7.1.0 | PR [#NNN](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/NNN) |
 
 ### 2.4 Trivy, imágenes (modo `image`)
 
@@ -65,6 +66,7 @@ Primera corrida (S2-08): **74 hallazgos HIGH/CRITICAL, todos con parche**. Se re
 | checkout, ui, admin | 10 cada una | El `npm` que trae `node:22-alpine` (`brace-expansion`, `ip-address`, `pacote`, `picomatch`, `sigstore`) | **Remediado:** se quitan `npm`, `npx` y `corepack` de la imagen final; los servicios arrancan con `node` | PR [#125](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/125) |
 | cart | 4 | `libzstd1` de Debian (1) y `starlette` 0.38.6 (3), indirecta de `fastapi` | **Remediado:** `apt-get upgrade` en la imagen final; `fastapi` 0.165.0 y `starlette` 1.10.0 fijada | PR [#125](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/125) |
 | checkout, ui, admin (01/12) | 1 cada una | CVE-2026-124709 en el OpenSSL de Alpine (HIGH) | **Remediado:** `apk upgrade` en la imagen final | PR [#129](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/129) |
+| checkout (06/12) | 1 | CVE-2026-137197 en `cross-spawn` 7.1.0 (HIGH), el mismo que encontró el modo `fs` | **Remediado:** `cross-spawn` 7.1.1 | PR [#NNN](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/NNN) |
 
 `starlette` muestra por qué hacen falta los dos modos: como dependencia indirecta no figuraba en `requirements.txt`, así que el modo `fs` no la veía; la encontró el escaneo de la imagen.
 
@@ -105,7 +107,7 @@ Todo lo que hoy se suprime o se acepta, en un solo lugar. Cada excepción está 
 | `nosemgrep` de `urllib` con URL variable (1) | `lambda/alertas/handler.py` | La URL del webhook sale de Secrets Manager y `validar_url` solo acepta `https` de Discord ([ADR-0031](adr/ADR-0031-lambda-de-alertas-a-discord.md)) | Mientras la Lambda use `urllib` |
 | `nosemgrep` de la Lambda (2): variables de entorno sin KMS propia y sin X-Ray | `infra/modules/alertas/main.tf` | Las variables no llevan secretos; X-Ray pide permisos sobre `"*"` y sin el SDK casi no suma información ([ADR-0040](adr/ADR-0040-lambda-de-alertas-con-terraform.md)) | Mientras no se exija KMS propia o trazas por llamada |
 | Trivy `--ignore-unfixed` | `ci.yml` (jobs de Trivy) | Criterio "sin parche disponible" confirmado por el docente ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | Permanente |
-| Age gate de Yarn: `cross-spawn@7.1.0` preaprobado | `src/checkout/.yarnrc.yml` (`npmPreapprovedPackages`) | La versión que corrige un CVE CRITICAL tenía 2 días ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | **06/12/2026** (tarea en el tablero) |
+| ~~Age gate de Yarn: `cross-spawn@7.1.0` preaprobado~~ | `src/checkout/.yarnrc.yml` (`npmPreapprovedPackages`) | La versión que corrige un CVE CRITICAL tenía 2 días ([ADR-0025](adr/ADR-0025-trivy-dependencias-e-imagenes.md)) | **Quitada el 06/12/2026**, al pasar a `cross-spawn` 7.1.1 (PR [#NNN](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/NNN)) |
 | 29 issues aceptados en SonarQube Cloud | Proyecto `Obligatorio-DevOps-ORT_Tero` | 24 de accesibilidad (deuda técnica), 4 excepciones de `http://` interno, 1 lock de pip, resuelto el 04/12 (ver la última fila) ([ADR-0028](adr/ADR-0028-calidad-con-sonarqube-cloud.md)) | Hasta que se resuelva la deuda |
 | 2 issues aceptados en SonarQube Cloud (ALB) | Proyecto `Obligatorio-DevOps-ORT_Tero` | Los mismos dos del ALB: `terraform:S6258` y `terraform:S5332` ([ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md)) | Access logs: pendiente opcional. HTTP: hasta tener dominio |
 | 1 issue aceptado en SonarQube Cloud (SNS) | Proyecto `Obligatorio-DevOps-ORT_Tero` | Tema SNS de las alarmas sin KMS propia: `terraform:S6327` ([ADR-0035](adr/ADR-0035-alarmas-de-cloudwatch.md)) | Mientras no se exija KMS propia |
@@ -126,6 +128,6 @@ En los dos casos falló solo el check que correspondía; el resto pasó.
 
 ## 5. Pendientes
 
-- Sacar la excepción de `cross-spawn` del age gate el 06/12/2026.
+- ~~Sacar la excepción de `cross-spawn` del age gate el 06/12/2026~~: hecho al pasar a `cross-spawn` 7.1.1.
 - Sumar los hallazgos que aparezcan en los PRs que siguen.
 - Activar los access logs del ALB en un bucket S3 y sacar su `nosemgrep` y su aceptación en SonarQube Cloud, si queda tiempo después de S3-11 ([ADR-0032](adr/ADR-0032-alb-con-ruteo-por-path.md)).
