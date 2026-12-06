@@ -14,7 +14,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | --- | --- | --- |
 | [ADR-0001](ADR-0001-registrar-decisiones-con-adrs.md) | Registrar las decisiones con ADRs | Aceptada |
 | [ADR-0002](ADR-0002-kanban-en-github-projects.md) | Kanban con límites WIP en GitHub Projects | Aceptada |
-| [ADR-0003](ADR-0003-github-flow-y-proteccion-de-main.md) | GitHub Flow, PRs con revisión y protección de `main` | Aceptada, con un punto pendiente |
+| [ADR-0003](ADR-0003-github-flow-y-proteccion-de-main.md) | GitHub Flow, PRs con revisión y protección de `main` | Aceptada |
 | [ADR-0004](ADR-0004-repositorio-publico-en-organizacion-propia.md) | Repositorio público en una organización propia | Aceptada |
 
 ### Infraestructura (Terraform y AWS)
@@ -67,7 +67,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 
 **Puntos pendientes dentro de ADRs ya aceptados:**
 
-- Convenciones de ramas (ADR-0003).
 - Retención de imágenes en ECR (ADR-0013).
 - Acceso del equipo a la consola de AWS (ADR-0014).
 
