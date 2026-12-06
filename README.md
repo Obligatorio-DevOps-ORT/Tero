@@ -272,14 +272,16 @@ Tero corre en AWS sobre **ECS Fargate**: los 6 servicios como *services* de ECS,
 | Ambiente | Estado | Cómo se despliega |
 |---|---|---|
 | **dev** | Aplicado, con los 6 services | Solo, con cada merge a `main` |
-| **test** | Infraestructura aplicada el 04/12 ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)) | Con un `apply` manual con `image_tag`, hasta que el pipeline promueva a test (S4-03 y S4-04) |
-| **prod** | Infraestructura aplicada el 04/12. **Del 07/12 al 15/12 está hibernado** para ahorrar costos: sin services ni NAT, así que su URL no responde. Se despierta antes de la defensa ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)) | Igual que test; en el pipeline, con aprobación manual |
+| **test** | Aplicado, con los 6 services ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)) | Solo, con cada merge a `main`, después de dev |
+| **prod** | Aplicado, con los 6 services desde la primera promoción (05/12). **Del 07/12 al 15/12 está hibernado** para ahorrar costos: sin services ni NAT, así que su URL no responde. Se despierta antes de la defensa ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)) | Con cada merge, después de test, con la aprobación de otro integrante |
+
+**Entre la entrega (07/12) y la defensa (16/12) no se mergea a `main`.** La aprobación protege a prod, pero dev y test se vuelven a aplicar con cada merge, y en esas fechas se bajan para ahorrar (dev se recrea el 16/12) ([ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)).
 
 Los pasos de esta sección sirven para los tres ambientes: cambian el workspace y el archivo `envs/<ambiente>.tfvars`.
 
 ### 4.1 Cómo se despliega (automático)
 
-En dev nadie despliega a mano: **cada merge a `main` despliega en dev** ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md)). El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) hace esto, en resumen (el diagrama completo, con cada etapa de seguridad, está en [`docs/pipeline.md`](docs/pipeline.md)):
+Nadie despliega a mano: **cada merge a `main` despliega en dev, después en test y, con una aprobación, en prod**, siempre con la **misma imagen** ([ADR-0034](docs/adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md), [ADR-0039](docs/adr/ADR-0039-promocion-a-test-y-prod.md)). El pipeline de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) hace esto, en resumen (el diagrama completo, con cada etapa de seguridad, está en [`docs/pipeline.md`](docs/pipeline.md)):
 
 ```
 En cada PR:     Gitleaks · Semgrep · SonarQube · Trivy · build y escaneo de las 6 imágenes · Terraform fmt, validate y plan por ambiente
@@ -287,18 +289,26 @@ En cada PR:     Gitleaks · Semgrep · SonarQube · Trivy · build y escaneo de 
                               revisión y merge a main
                                          │
 En main:        los mismos controles, salvo el plan ──► push a ECR de las imágenes ya escaneadas (tag = SHA del commit)
-                ──► terraform apply en dev ──► verificación: cada service corre la imagen del commit
-                ──► tests funcionales con Newman contra dev
+                ──► dev:  apply ──► verificación de cada service ──► tests con Newman
+                ──► test: apply ──► verificación de cada service ──► tests con Newman
+                ──► aprobación de otro integrante
+                ──► prod: apply ──► verificación de cada service ──► prueba de humo
 ```
+
+- **dev y test:** el `apply`, la verificación (cada service corre la imagen del commit) y la colección de Newman van en el mismo job, así nadie despliega otra versión en el medio. Si un ambiente falla, los siguientes no corren. Newman deja datos de prueba en los dos ambientes: un carrito con prefijo `postman-` y una orden a nombre de "Prueba Postman" ([`tests/postman/`](tests/postman/README.md)).
+- **prod:** el job espera la aprobación (environment `prod`, sin auto-aprobación: no la puede dar quien mergeó). Después hace el `apply`, la verificación y una **prueba de humo**: un `GET` a la tienda y otro al catálogo, sin crear datos.
 
 Para desplegar un cambio:
 
-1. Abrir el PR y esperar los checks en verde. **Revisar el `Terraform plan (dev)`** del PR: es exactamente lo que se va a aplicar al mergear (buscar `to change` o `to destroy` inesperados).
+1. Abrir el PR y esperar los checks en verde. **Revisar el `Terraform plan (dev)`** del PR: es lo que se va a aplicar al mergear, salvo la imagen (el plan usa como `image_tag` el último commit de `main`, así que no muestra el cambio de imagen que sí hace el `apply`). Buscar `to change` o `to destroy` inesperados.
 2. Con la aprobación de otro integrante, mergear.
-3. En la pestaña **Actions** de GitHub, seguir la ejecución en `main` hasta que terminen los jobs **"Despliegue a dev"** y **"Tests funcionales en dev (Newman)"**.
-4. Abrir la tienda en la URL del ambiente (ver [4.2 Ver el ambiente](#42-ver-el-ambiente)).
+3. En la pestaña **Actions** de GitHub, seguir la ejecución en `main`: los jobs **"Despliegue a dev / Desplegar y probar"** y **"Promoción a test / Desplegar y probar"**.
+4. **Aprobar la promoción a prod** desde el run: botón **Review deployments** → `prod` → **Approve and deploy**. La aprueba un integrante que no mergeó. **Mientras prod hiberna (del 07/12 al 15/12), se rechaza** (**Reject**). Si quedaron varios runs esperando, se aprueba siempre **el más reciente**: aprobar uno viejo desplegaría una versión anterior, y si pasaron más de 5 merges su imagen ya no está en ECR, así que las tasks no arrancarían ([ADR-0039](docs/adr/ADR-0039-promocion-a-test-y-prod.md)).
+5. Cuando termina **"Promoción a prod / Desplegar y probar"**, abrir la tienda en la URL del ambiente (ver [4.2 Ver el ambiente](#42-ver-el-ambiente)).
 
-Si la imagen nueva no arranca, el *circuit breaker* de ECS vuelve solo a la versión anterior y el job de despliegue falla ([ADR-0033](docs/adr/ADR-0033-servicios-ecs-con-service-connect.md)): dev no queda roto.
+Verificado el 05/12/2026 con el merge del #155 (run CI #177, commit `b038264`): dev y test con Newman en verde, promoción a prod aprobada por otro integrante y prueba de humo OK, en 32 min 34 s.
+
+Si la imagen nueva no arranca, el *circuit breaker* de ECS vuelve solo a la versión anterior y el job de despliegue falla ([ADR-0033](docs/adr/ADR-0033-servicios-ecs-con-service-connect.md)): el ambiente no queda roto, y la versión no se promueve al siguiente.
 
 ### 4.2 Ver el ambiente
 
@@ -456,7 +466,7 @@ aws ecs describe-tasks --cluster tero-test --tasks "$TAREA" \
 
 Si da `1`, el detalle está en el log group `/ecs/tero-test/init-db`. Correrlo una segunda vez falla con `database "catalogdb" already exists`: no es un problema, las bases ya estaban.
 
-**7. Desplegar los services** con una imagen que ya esté en ECR (cualquier SHA de `main` que el pipeline haya publicado):
+**7. Desplegar los services.** Lo hace el pipeline en el próximo merge a `main` (en prod, con la aprobación). Para hacerlo a mano, con una imagen que ya esté en ECR (cualquier SHA de `main` que el pipeline haya publicado):
 
 ```bash
 SHA=$(git rev-parse origin/main)
@@ -471,7 +481,7 @@ terraform apply test.tfplan
 
 | Forma | Cuándo | Cómo |
 |---|---|---|
-| **Automática** | La versión nueva no arranca | El *circuit breaker* de ECS vuelve solo a la anterior; el job "Despliegue a dev" falla y avisa |
+| **Automática** | La versión nueva no arranca | El *circuit breaker* de ECS vuelve solo a la anterior; el job de despliegue de ese ambiente falla y la versión no se promueve |
 | **Revertir el merge con un PR (recomendada)** | La versión nueva arranca pero tiene un error | Botón **Revert** del PR mergeado en GitHub, o `git revert -m 1 <sha-del-merge>` en una rama nueva (pasos en [Cómo revertir un despliegue](docs/procedimientos-alarmas.md#cómo-revertir-un-despliegue)) → PR → merge. El pipeline despliega el código anterior con un SHA nuevo, y `main` queda igual a lo que corre |
 | **Desplegar un SHA anterior** | Urgencia: volver ya, sin esperar el pipeline | `terraform apply -var-file=envs/dev.tfvars -var image_tag=<SHA anterior>` |
 
@@ -486,7 +496,7 @@ aws ecr describe-images --repository-name tero-catalog \
 
 ### 4.8 Prender y apagar recursos
 
-El NAT, RDS, Redis y Container Insights cobran por hora (unos USD 3 por día por ambiente). La cuenta está en el plan pago, con un **límite de gasto de USD 100 por mes** y alertas por mail al 50, 75 y 90 %: si se llega al límite, AWS pausa todos los recursos, prod incluido ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md), [ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). Se prenden y se apagan con los `enable_*` del `.tfvars` (ver [8.5 En AWS: valores por ambiente](#85-en-aws-valores-por-ambiente-tfvars)), **siempre con un PR**: el pipeline aplica el `.tfvars` de dev en cada merge, así que lo que se apague a mano se vuelve a prender en el próximo merge.
+El NAT, RDS, Redis y Container Insights cobran por hora (unos USD 3 por día por ambiente). La cuenta está en el plan pago, con un **límite de gasto de USD 100 por mes** y alertas por mail al 50, 75 y 90 %: si se llega al límite, AWS pausa todos los recursos, prod incluido ([ADR-0014](docs/adr/ADR-0014-cuenta-aws-propia.md), [ADR-0038](docs/adr/ADR-0038-ambientes-test-y-prod.md)). Se prenden y se apagan con los `enable_*` del `.tfvars` (ver [8.5 En AWS: valores por ambiente](#85-en-aws-valores-por-ambiente-tfvars)), **siempre con un PR**: el pipeline aplica el `.tfvars` de dev y de test en cada merge, y el de prod cuando se aprueba la promoción, así que lo que se apague a mano se vuelve a prender en el próximo despliegue.
 
 - **Sin NAT** (`enable_nat_gateway = false`), las tareas no pueden bajar imágenes, leer secretos ni mandar logs ([ADR-0010](docs/adr/ADR-0010-salida-internet-subredes-privadas.md)).
 - **Sin RDS** (`enable_rds = false`) no se crean los services, y **se borra la base con sus datos** (en dev y test no queda snapshot). En prod no se puede: la base tiene protección contra borrado. Al volver a prenderla, repetir el paso 6 de [4.6 Desplegar un ambiente desde cero](#46-desplegar-un-ambiente-desde-cero) (crear `catalogdb` y `cartdb`). El secreto de admin no se borra: no depende de `enable_rds`.
@@ -790,7 +800,9 @@ Se configuran en GitHub, en **Settings → Secrets and variables → Actions**. 
 | Variable | `AWS_REGION` | `us-east-2` |
 | Variable | `ECR_REGISTRY` | URL del registry de ECR de la cuenta. Las imágenes se publican como `${ECR_REGISTRY}/tero-<servicio>:<SHA>` ([ADR-0019](docs/adr/ADR-0019-imagenes-etiquetadas-con-sha.md)) |
 
-Además, el repositorio tiene los environments `dev`, `test` y `prod` (**Settings → Environments**). El job de despliegue usa `dev`.
+Los jobs de despliegue reciben solo `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`, no el `SONAR_TOKEN` ([ADR-0039](docs/adr/ADR-0039-promocion-a-test-y-prod.md)).
+
+Los environments `dev`, `test` y `prod` (**Settings → Environments**) los usan los jobs de despliegue de cada ambiente. Los tres solo aceptan despliegues desde `main`, y `prod` además exige la aprobación de otro integrante: los tres integrantes como *Required reviewers*, *Prevent self-review* activado y sin bypass para administradores (S4-02, [ADR-0039](docs/adr/ADR-0039-promocion-a-test-y-prod.md)).
 
 ---
 
@@ -799,7 +811,8 @@ Además, el repositorio tiene los environments `dev`, `test` y `prod` (**Setting
 ```
 Tero/
 ├── .github/
-│   ├── workflows/ci.yml        # CI/CD: secretos, análisis estático, calidad, dependencias, build, Terraform, push a ECR, despliegue a dev y tests con Newman
+│   ├── workflows/ci.yml        # CI/CD: secretos, análisis estático, calidad, dependencias, build, Terraform, push a ECR y promoción dev → test → prod
+│   ├── workflows/desplegar.yml # Workflow reutilizable que despliega y prueba un ambiente (lo llama ci.yml una vez por ambiente)
 │   └── pull_request_template.md
 ├── docs/
 │   ├── adr/                    # Decisiones de arquitectura (ADR-NNNN-nombre.md), con índice en README.md
@@ -826,7 +839,7 @@ Tero/
 │   ├── ui/                     # TypeScript/Express - Frontend
 │   └── admin/                  # TypeScript/Express - Panel de administración
 ├── tests/
-│   └── postman/                # Colección de Postman con el flujo de compra (Newman la corre en el CI contra dev)
+│   └── postman/                # Colección de Postman con el flujo de compra (Newman la corre en el CI contra dev y test)
 ├── .env.example                # Plantilla de variables de entorno (copiar a .env; ver "8. Variables de entorno")
 ├── .gitattributes              # Fuerza fin de línea LF en init-db.sql y en el código de la Lambda (los lee Terraform)
 ├── .gitignore                  # Excluye .env, el estado y los planes de Terraform y los reportes locales (Semgrep, Newman)
