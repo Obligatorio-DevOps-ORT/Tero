@@ -82,4 +82,9 @@ En rojo, las etapas de seguridad; en azul, el despliegue y los tests de cada amb
 - **Environments de GitHub:** `dev` y `test` solo aceptan `main`; `prod` además exige la aprobación de otro integrante, sin auto-aprobación ni *bypass* de administradores (S4-02).
 - **Un solo `terraform apply` a la vez** sobre el estado de cada ambiente (`concurrency`), con los tests dentro del mismo job: se prueba lo que quedó desplegado.
 
+## Promoción y rollback
+
+- **Evidencia de la primera promoción** de dev a test y prod (run #177, con la aprobación y la prueba de humo): [`docs/promocion/`](promocion/README.md).
+- **Volver a una versión anterior:** un workflow aparte, `.github/workflows/rollback.yml`, que se dispara a mano con el ambiente y el SHA, valida que las imágenes sigan en ECR y redespliega esa versión con el mismo `desplegar.yml` ([`docs/rollback.md`](rollback.md), [ADR-0041](adr/ADR-0041-rollback-con-un-workflow-manual.md)).
+
 El detalle de los hallazgos de cada herramienta y sus resoluciones está en el [registro de hallazgos](registro-de-hallazgos.md).

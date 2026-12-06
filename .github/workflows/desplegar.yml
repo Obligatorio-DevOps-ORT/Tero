@@ -13,6 +13,11 @@ on:
         description: "completos (colección de Newman, crea órdenes de prueba) o humo (solo GET, no crea datos)"
         required: true
         type: string
+      image_tag:
+        description: "SHA de la imagen a desplegar. Vacío: la del commit que disparó el run (promoción). El rollback pasa un SHA anterior (ADR-0041)"
+        required: false
+        type: string
+        default: ""
     # Solo los dos secrets que usa, no todos los del repo (mínimo privilegio)
     secrets:
       AWS_ACCESS_KEY_ID:
@@ -37,6 +42,9 @@ jobs:
     defaults:
       run:
         working-directory: infra
+    env:
+      # La imagen que se despliega y se verifica: la del commit (promoción) o la pedida (rollback)
+      IMAGE_TAG: ${{ inputs.image_tag || github.sha }}
     steps:
       - name: Bajar el código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,15 +63,16 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       # La imagen de cada service es la del commit que se publicó en ECR (ADR-0019).
-      # Los tags son inmutables: test y prod reciben exactamente la imagen probada en dev
-      - name: Aplicar la infraestructura de ${{ inputs.ambiente }} con la imagen de este commit
+      # Los tags son inmutables: test y prod reciben exactamente la imagen probada en dev.
+      # El Terraform es siempre el del commit de main; en un rollback, solo la imagen es anterior
+      - name: Aplicar la infraestructura de ${{ inputs.ambiente }} con la imagen a desplegar
         env:
           AMBIENTE: ${{ inputs.ambiente }}
         run: |
           terraform init -input=false
           terraform workspace select "$AMBIENTE"
           terraform apply -input=false -auto-approve \
-            -var-file="envs/$AMBIENTE.tfvars" -var image_tag="$GITHUB_SHA"
+            -var-file="envs/$AMBIENTE.tfvars" -var image_tag="$IMAGE_TAG"
 
       - name: Guardar la URL del ambiente
         id: url
@@ -71,7 +80,7 @@ jobs:
 
       # services-stable no alcanza: si la imagen nueva no arranca, el circuit breaker
       # vuelve a la anterior y el service queda "estable" con la version vieja.
-      # Por eso, ademas, se verifica que cada service corra la imagen de este commit.
+      # Por eso, ademas, se verifica que cada service corra la imagen desplegada.
       - name: Verificar que los services corran la imagen nueva
         run: |
           CLUSTER=$(terraform output -raw ecs_cluster_name)
@@ -89,7 +98,7 @@ jobs:
               --query 'services[0].taskDefinition' --output text)
             IMG=$(aws ecs describe-task-definition --task-definition "$TD" \
               --query 'taskDefinition.containerDefinitions[0].image' --output text)
-            if [[ "$IMG" == *":$GITHUB_SHA" ]]; then
+            if [[ "$IMG" == *":$IMAGE_TAG" ]]; then
               echo "OK: ${SERVICIO##*/} corre $IMG"
             else
               echo "::error::${SERVICIO##*/} hizo rollback: corre $IMG"

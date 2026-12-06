@@ -55,6 +55,8 @@ Este README explica cómo correr Tero en local y cómo desplegarlo y operarlo en
 |---|---|---|
 | 1 | Tablero Kanban (capturas de inicio, mitad y cierre) | [`docs/tablero/`](docs/tablero/README.md) |
 | 2 y 9.2 | Pipeline de CI/CD con las etapas de seguridad | [`docs/pipeline.md`](docs/pipeline.md) |
+| 2 | Evidencia de la primera promoción de dev a test y prod | [`docs/promocion/`](docs/promocion/README.md) |
+| 2 | Volver a una versión anterior (rollback) | [`docs/rollback.md`](docs/rollback.md) |
 | 3 | Imágenes de contenedor y despliegue en ECS | [4. Despliegue en AWS](#4-despliegue-en-aws) y [7.2 Notas de build](#72-notas-de-build) de este README |
 | 4.1 | Tests funcionales (Postman y Newman) | [`tests/postman/`](tests/postman/README.md) |
 | 4.4 | Informe de análisis estático | [`docs/informe-analisis-estatico.md`](docs/informe-analisis-estatico.md) |
@@ -485,12 +487,13 @@ terraform apply test.tfplan
 | Forma | Cuándo | Cómo |
 |---|---|---|
 | **Automática** | La versión nueva no arranca | El *circuit breaker* de ECS vuelve solo a la anterior; el job de despliegue de ese ambiente falla y la versión no se promueve |
-| **Revertir el merge con un PR (recomendada)** | La versión nueva arranca pero tiene un error | Botón **Revert** del PR mergeado en GitHub, o `git revert -m 1 <sha-del-merge>` en una rama nueva (pasos en [Cómo revertir un despliegue](docs/procedimientos-alarmas.md#cómo-revertir-un-despliegue)) → PR → merge. El pipeline despliega el código anterior con un SHA nuevo, y `main` queda igual a lo que corre |
-| **Desplegar un SHA anterior** | Urgencia: volver ya, sin esperar el pipeline | `terraform apply -var-file=envs/dev.tfvars -var image_tag=<SHA anterior>` |
+| **Rollback con el workflow** (primer paso) | La versión nueva arranca pero tiene un error: frenar el problema ya | **Actions** → **Rollback** → **Run workflow**, con el ambiente y el SHA de la última versión buena. Redespliega esa imagen con las mismas verificaciones y tests, sin credenciales en la PC; en prod pide aprobación. Pasos en [`docs/rollback.md`](docs/rollback.md) ([ADR-0041](docs/adr/ADR-0041-rollback-con-un-workflow-manual.md)) |
+| **Revertir el merge con un PR** (siempre, después del rollback) | La versión nueva arranca pero tiene un error, o el error vino de un cambio de infraestructura | Botón **Revert** del PR mergeado en GitHub, o `git revert -m 1 <sha-del-merge>` en una rama nueva (pasos en [Cómo revertir un despliegue](docs/procedimientos-alarmas.md#cómo-revertir-un-despliegue)) → PR → merge. El pipeline despliega el código anterior con un SHA nuevo, y `main` queda igual a lo que corre |
+| **Desplegar un SHA anterior desde la PC** | Solo si el pipeline no está disponible | `terraform apply -var-file=envs/dev.tfvars -var image_tag=<SHA anterior>`, con credenciales de AWS en la PC |
 
 Después de un revert, volver a mergear la rama original **no** trae el cambio de nuevo: Git considera que esos commits ya están en `main`. Para recuperarlo, la rama del arreglo empieza revirtiendo el revert ([Cómo revertir un despliegue](docs/procedimientos-alarmas.md#cómo-revertir-un-despliegue)).
 
-Con la tercera forma, `main` y lo que corre en AWS quedan distintos hasta el próximo merge, que vuelve a desplegar el último commit: después hay que revertir el merge igual. Solo se puede volver a las imágenes que ECR conserva: las **5 últimas** de cada servicio ([ADR-0013](docs/adr/ADR-0013-configuracion-repositorios-ecr.md)). Para ver cuáles hay:
+Con el rollback (y con la última forma), `main` y lo que corre en AWS quedan distintos hasta el próximo merge, que vuelve a desplegar el último commit: después hay que revertir el merge igual. Solo se puede volver a las imágenes que ECR conserva: las **5 últimas** de cada servicio ([ADR-0013](docs/adr/ADR-0013-configuracion-repositorios-ecr.md)). Para ver cuáles hay:
 
 ```bash
 aws ecr describe-images --repository-name tero-catalog \
@@ -815,19 +818,22 @@ Los environments `dev`, `test` y `prod` (**Settings → Environments**) los usan
 Tero/
 ├── .github/
 │   ├── workflows/ci.yml        # CI/CD: secretos, análisis estático, calidad, dependencias, build, Terraform, push a ECR y promoción dev → test → prod
-│   ├── workflows/desplegar.yml # Workflow reutilizable que despliega y prueba un ambiente (lo llama ci.yml una vez por ambiente)
+│   ├── workflows/desplegar.yml # Workflow reutilizable que despliega y prueba un ambiente (lo llaman ci.yml y rollback.yml)
+│   ├── workflows/rollback.yml  # Rollback manual: redespliega en un ambiente la imagen de un SHA anterior
 │   └── pull_request_template.md
 ├── docs/
 │   ├── adr/                    # Decisiones de arquitectura (ADR-NNNN-nombre.md), con índice en README.md
 │   ├── tablero/                # Capturas del tablero Kanban (inicio, mitad y cierre)
 │   ├── pr-con-revision/        # Evidencia de PRs con revisión real (#102 y #126)
 │   ├── observabilidad/         # Evidencia de métricas (Container Insights), dashboard y logs centralizados
+│   ├── promocion/              # Evidencia de la primera promoción de dev a test y prod
 │   ├── estrategia-de-ramas.md        # Diagrama de la estrategia de ramas (GitHub Flow) y reglas de los PRs
 │   ├── informe-analisis-estatico.md  # Resultados del análisis estático y recomendaciones
 │   ├── observaciones-auditor.md      # Cómo se resolvió cada observación del auditor
 │   ├── pipeline.md                   # Diagrama del pipeline de CI/CD con las etapas de seguridad
 │   ├── procedimientos-alarmas.md     # Qué hacer cuando se dispara cada alarma, y cómo revertir un despliegue
-│   └── registro-de-hallazgos.md      # Hallazgos de seguridad: remediaciones y excepciones justificadas
+│   ├── registro-de-hallazgos.md      # Hallazgos de seguridad: remediaciones y excepciones justificadas
+│   └── rollback.md                   # Cómo volver a una versión anterior (workflow de rollback y revert con PR)
 ├── infra/                      # Infraestructura como código (Terraform)
 │   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
 │   ├── global/                 # Recursos compartidos entre ambientes (repositorios ECR)

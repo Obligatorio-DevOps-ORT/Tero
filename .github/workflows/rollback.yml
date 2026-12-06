@@ -1,0 +1,84 @@
+name: Rollback
+
+# Vuelve un ambiente a una versión anterior que ya pasó por el pipeline (ADR-0041).
+# Se dispara a mano: Actions → Rollback → Run workflow, siempre desde main.
+# El Terraform es el de main; solo la imagen es la del SHA elegido, que ya está en ECR.
+# Frena el problema en minutos; después hay que revertir el merge con un PR (o arreglarlo)
+# para que main vuelva a coincidir con lo que corre.
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: "Ambiente a volver atrás"
+        required: true
+        type: choice
+        options: [dev, test, prod]
+      sha:
+        description: "SHA completo (40 caracteres) del commit de main al que se vuelve"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    name: Validar la versión pedida
+    runs-on: ubuntu-latest
+    steps:
+      # Con otra rama se aplicaría su Terraform, que puede no coincidir con lo que hay en AWS
+      - name: Confirmar que se dispara desde main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::El rollback se dispara desde main: el Terraform que se aplica es el de main"
+          exit 1
+
+      # Los inputs pasan por env: y no dentro del run, para que no se puedan inyectar comandos
+      - name: Validar el formato del SHA
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::El SHA tiene que ser el completo: 40 caracteres hexadecimales en minúscula"
+            exit 1
+          fi
+          echo "OK: $SHA"
+
+      - name: Configurar credenciales de AWS
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # ECR conserva las 5 últimas imágenes de cada servicio (ADR-0013). Si falta alguna,
+      # falla acá, antes del apply, y no a mitad del despliegue
+      - name: Confirmar que las 6 imágenes siguen en ECR
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          FALTAN=0
+          for SERVICIO in catalog cart orders checkout ui admin; do
+            if aws ecr describe-images --repository-name "tero-$SERVICIO" \
+                --image-ids imageTag="$SHA" > /dev/null 2>&1; then
+              echo "OK: tero-$SERVICIO:$SHA"
+            else
+              echo "::error::No está tero-$SERVICIO:$SHA en ECR (expiró, o ese commit no pasó por el pipeline)"
+              FALTAN=1
+            fi
+          done
+          exit $FALTAN
+
+  # El mismo despliegue que la promoción, con la imagen del SHA pedido: mismas verificaciones,
+  # mismo concurrency por ambiente y, en prod, la aprobación de otro integrante
+  rollback:
+    name: Rollback de ${{ inputs.ambiente }}
+    needs: validar
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: ${{ inputs.ambiente }}
+      tests: ${{ inputs.ambiente == 'prod' && 'humo' || 'completos' }}
+      image_tag: ${{ inputs.sha }}
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
