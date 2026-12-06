@@ -69,6 +69,7 @@ Este README explica cómo correr Tero en local y cómo desplegarlo y operarlo en
 | 8 | Alarmas y procedimiento de respuesta | [`docs/procedimientos-alarmas.md`](docs/procedimientos-alarmas.md) |
 | 9.1 | Instrucciones de despliegue, variables de entorno y requisitos previos | Este README |
 | Todas | Cómo se resolvió cada observación del auditor | [`docs/observaciones-auditor.md`](docs/observaciones-auditor.md) |
+| Condiciones | Uso de inteligencia artificial: herramientas y para qué se usaron | [`docs/uso-de-ia.md`](docs/uso-de-ia.md) |
 
 ## 2. Requisitos previos
 
@@ -834,6 +835,7 @@ Tero/
 │   ├── procedimientos-alarmas.md     # Qué hacer cuando se dispara cada alarma, y cómo revertir un despliegue
 │   ├── registro-de-hallazgos.md      # Hallazgos de seguridad: remediaciones y excepciones justificadas
 │   └── rollback.md                   # Cómo volver a una versión anterior (workflow de rollback y revert con PR)
+│   └── uso-de-ia.md                  # Herramientas de IA usadas por el equipo, para qué y cómo se verificó lo generado
 ├── infra/                      # Infraestructura como código (Terraform)
 │   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
 │   ├── global/                 # Recursos compartidos entre ambientes (repositorios ECR)
