@@ -29,7 +29,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0010](ADR-0010-salida-internet-subredes-privadas.md) | Un NAT Gateway por ambiente, apagado por defecto | Aceptada |
 | [ADR-0011](ADR-0011-security-groups.md) | Cuatro security groups con reglas entre SGs | Aceptada |
 | [ADR-0012](ADR-0012-repositorios-ecr-compartidos.md) | Repositorios ECR compartidos en un root separado | Aceptada |
-| [ADR-0013](ADR-0013-configuracion-repositorios-ecr.md) | Configuración de ECR: tags inmutables, escaneo y retención | Aceptada, con un punto pendiente |
+| [ADR-0013](ADR-0013-configuracion-repositorios-ecr.md) | Configuración de ECR: tags inmutables, escaneo y retención | Aceptada |
 | [ADR-0014](ADR-0014-cuenta-aws-propia.md) | Cuenta AWS propia en `us-east-2` en lugar del Learner Lab | Aceptada |
 | [ADR-0015](ADR-0015-credenciales-aws-ci.md) | Credenciales del CI: un usuario IAM `tero-ci` con claves de acceso y permisos de administrador | Aceptada |
 | [ADR-0016](ADR-0016-computo-fargate.md) | Cómputo del cluster ECS con Fargate | Aceptada |
@@ -68,7 +68,6 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 
 **Puntos pendientes dentro de ADRs ya aceptados:**
 
-- Retención de imágenes en ECR (ADR-0013).
 - Acceso del equipo a la consola de AWS (ADR-0014).
 
 **Se pueden decidir más adelante:**
