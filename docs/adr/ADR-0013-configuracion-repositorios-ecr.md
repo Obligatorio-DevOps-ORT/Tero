@@ -28,7 +28,7 @@ ECR escanea cada imagen en busca de CVEs conocidos apenas se sube. Es el escaneo
 
 El escaneo **no bloquea** el push. Decidir si el pipeline frena un despliegue cuando aparecen vulnerabilidades críticas le corresponde a CI/CD. Infra solo deja el escaneo activado, porque es un atributo del repo.
 
-### 3. Lifecycle policy: se guardan las últimas 5 imágenes
+### 3. Lifecycle policy: se guardan las últimas 10 imágenes (5 hasta el 06/12)
 
 Una regla de `aws_ecr_lifecycle_policy` borra las imágenes más viejas cuando hay más de 5 (`imageCountMoreThan`, `tagStatus = any`).
 
