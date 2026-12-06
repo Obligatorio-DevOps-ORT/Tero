@@ -1,11 +1,9 @@
 # ADR-0013: Configuración de los repositorios ECR
 
-- **Estado:** Aceptada, con un punto pendiente
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-12
 - **Tarea:** S2-11, repositorios de imágenes en ECR (issue #27, PR #102)
 - **Área:** Infra (Terraform, `infra/modules/ecr`)
-
-> **Pendiente de decisión:** la retención de imágenes. Hoy se guardan 5, y como cada merge a `main` publica las 6 imágenes, 5 merges sin promover pueden borrar la imagen que corre en prod. Falta elegir entre subir el número (por ejemplo, a 20) o conservar siempre los tags `v*` (ver "Negativas y riesgos aceptados"). Decide Infra antes del primer deploy a prod. Tags inmutables, escaneo y `force_delete` están confirmados.
 
 ## Contexto
 
@@ -30,13 +28,15 @@ ECR escanea cada imagen en busca de CVEs conocidos apenas se sube. Es el escaneo
 
 El escaneo **no bloquea** el push. Decidir si el pipeline frena un despliegue cuando aparecen vulnerabilidades críticas le corresponde a CI/CD. Infra solo deja el escaneo activado, porque es un atributo del repo.
 
-### 3. Lifecycle policy: se guardan las últimas 5 imágenes
+### 3. Lifecycle policy: se guardan las últimas 10 imágenes (5 hasta el 06/12)
 
 Una regla de `aws_ecr_lifecycle_policy` borra las imágenes más viejas cuando hay más de 5 (`imageCountMoreThan`, `tagStatus = any`).
 
 Se evaluó guardar 3. La diferencia de costo es de centavos y 5 da más margen para rollback. Con los Dockerfiles de S2 (ver [ADR-0020](ADR-0020-imagenes-multi-stage-minimas-no-root.md)) las imágenes ocupan entre 6 y 73 MB comprimidas, así que 6 repos × 5 imágenes son menos de 2 GB: unos USD 0,20 al mes.
 
 La retención es una variable del módulo (`image_retention_count`, default 5) con una validación que no permite menos de 1.
+
+**Actualización (2026-12-06):** se sube a **10** en `infra/global/main.tf` (`image_retention_count = 10`), sin tocar el default del módulo. Cada merge a `main` publica las 6 imágenes aunque solo cambie documentación (el 06/12 hubo 5 merges en un día): con 10, la imagen de prod y la ventana de rollback de S4-10 aguantan 10 merges sin promover. Son unos 4 GB como máximo, unos USD 0,40 por mes. Se descartó conservar los tags `v*`, porque la promoción a test y prod usa los tags con el SHA ([ADR-0039](ADR-0039-promocion-a-test-y-prod.md)) y esa regla no protegería la imagen de prod. El provider reemplaza la policy en lugar de actualizarla: entre el borrado y la creación, el repo queda unos segundos sin policy, y sin policy ECR no borra nada.
 
 ### 4. `force_delete` como variable, con default `false`
 
@@ -61,14 +61,14 @@ El cifrado no se declara: ECR cifra las imágenes por defecto con AES-256.
 **Negativas y riesgos aceptados**
 
 - **La lifecycle policy puede borrar la imagen que está corriendo.** Si el CI pusheara una imagen en cada PR, 5 builds de PR alcanzarían para desplazar la imagen de producción. La próxima vez que ECS reinicie una tarea, fallaría con `CannotPullContainerError`. Por eso se acordó con CI/CD que **el push a ECR se haga solo al mergear a main**; en los PR solo se construye (implementado en el PR #103, ver [ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)).
-  - **El riesgo sigue con los merges:** cada merge a `main` publica las 6 imágenes, aunque cambie un solo servicio. Después de 5 merges sin promover a prod, ECR puede borrar la imagen que corre en prod, y también se achica la ventana de rollback (S4-10). Como la retención es una variable, hay dos salidas baratas: subir `image_retention_count` en `infra/global` (por ejemplo a 20, que son menos de 6 GB en total), o agregar una regla con `rulePriority` 1 que conserve los tags `v*` (las versiones promovidas) y pasar la regla actual a prioridad 2. **Pendiente de decidir antes del primer deploy a prod.**
+  - **El riesgo sigue con los merges:** cada merge a `main` publica las 6 imágenes, aunque cambie un solo servicio. Después de 5 merges sin promover a prod, ECR puede borrar la imagen que corre en prod, y también se achica la ventana de rollback (S4-10). Como la retención es una variable, hay dos salidas baratas: subir `image_retention_count` en `infra/global` (por ejemplo a 20, que son menos de 6 GB en total), o agregar una regla con `rulePriority` 1 que conserve los tags `v*` (las versiones promovidas) y pasar la regla actual a prioridad 2. **Decidido el 2026-12-06: 10 imágenes (ver la sección 3).**
 - **Sin `latest`**, cualquier herramienta o script que lo use falla. Hay que referenciar siempre el SHA.
 - **`force_delete = true` en el root global** permite borrar todas las imágenes con un `destroy`. Se acepta en un entorno de práctica; en una cuenta productiva iría en `false`.
 
 ## Cuándo revisar esta decisión
 
 - Si el CI empieza a publicar imágenes de PR: subir la retención o separar esas imágenes con una regla por prefijo de tag.
-- Antes del primer deploy a prod: decidir entre subir la retención o conservar los tags `v*` (ver riesgos).
+- Si hace falta volver a una versión más vieja que los últimos 10 merges, o si S4-10 empieza a promover con tags `v*`: sumar una regla con `rulePriority` 1 que los conserve.
 - Si el equipo necesita bloquear despliegues por vulnerabilidades: CI/CD lee el resultado del escaneo, o se evalúa el escaneo mejorado (Amazon Inspector).
 - Si Tero pasa a producción: `force_delete = false`.
 

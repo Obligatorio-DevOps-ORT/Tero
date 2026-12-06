@@ -63,7 +63,7 @@
   - prod queda protegido por el pipeline: mientras hiberna, un merge deja la promoción a prod esperando y nadie la aprueba. Dev y test siguen dependiendo del acuerdo de no mergear entre el 07/12 y el 16/12 ([ADR-0038](ADR-0038-ambientes-test-y-prod.md)).
 - **Lo que aceptamos:**
   - **un run por merge queda esperando la aprobación de prod.** Si no se aprueba, se rechaza desde el run (*Review deployments* → *Reject*). Si quedaran varios esperando, se aprueba siempre el más reciente: aprobar uno viejo desplegaría una versión anterior;
-  - **un run de prod que espera mucho puede apuntar a una imagen que ya no existe:** ECR conserva las 5 últimas imágenes de cada servicio ([ADR-0013](ADR-0013-configuracion-repositorios-ecr.md)). Si se aprueba tarde, después de 5 merges, las tasks no arrancan, el circuit breaker vuelve a la versión anterior y el job falla. Por eso se aprueba el run más reciente;
+  - **un run de prod que espera mucho puede apuntar a una imagen que ya no existe:** ECR conserva las 10 últimas imágenes de cada servicio ([ADR-0013](ADR-0013-configuracion-repositorios-ecr.md)). Si se aprueba tarde, después de 10 merges, las tasks no arrancan, el circuit breaker vuelve a la versión anterior y el job falla. Por eso se aprueba el run más reciente;
   - **la promoción tarda más:** cada ambiente hace su `apply` y espera `services-stable`. Un merge pasa por dev y test en serie;
   - **test también acumula datos de prueba** de Newman, igual que dev (prefijo `postman-` y "Prueba Postman");
   - **la prueba de humo de prod no recorre el flujo de compra:** confirma que la tienda y el catálogo responden a través del ALB y que los 6 services corren la imagen nueva. El flujo completo ya se probó en test con la misma imagen;

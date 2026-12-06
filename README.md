@@ -308,7 +308,7 @@ Para desplegar un cambio:
 1. Abrir el PR y esperar los checks en verde. **Revisar el `Terraform plan (dev)`** del PR: es lo que se va a aplicar al mergear, salvo la imagen (el plan usa como `image_tag` el último commit de `main`, así que no muestra el cambio de imagen que sí hace el `apply`). Buscar `to change` o `to destroy` inesperados.
 2. Con la aprobación de otro integrante, mergear.
 3. En la pestaña **Actions** de GitHub, seguir la ejecución en `main`: los jobs **"Despliegue a dev / Desplegar y probar"** y **"Promoción a test / Desplegar y probar"**.
-4. **Aprobar la promoción a prod** desde el run: botón **Review deployments** → `prod` → **Approve and deploy**. La aprueba un integrante que no mergeó. **Mientras prod hiberna (del 07/12 al 15/12), se rechaza** (**Reject**). Si quedaron varios runs esperando, se aprueba siempre **el más reciente**: aprobar uno viejo desplegaría una versión anterior, y si pasaron más de 5 merges su imagen ya no está en ECR, así que las tasks no arrancarían ([ADR-0039](docs/adr/ADR-0039-promocion-a-test-y-prod.md)).
+4. **Aprobar la promoción a prod** desde el run: botón **Review deployments** → `prod` → **Approve and deploy**. La aprueba un integrante que no mergeó. **Mientras prod hiberna (del 07/12 al 15/12), se rechaza** (**Reject**). Si quedaron varios runs esperando, se aprueba siempre **el más reciente**: aprobar uno viejo desplegaría una versión anterior, y si pasaron más de 10 merges su imagen ya no está en ECR, así que las tasks no arrancarían ([ADR-0039](docs/adr/ADR-0039-promocion-a-test-y-prod.md)).
 5. Cuando termina **"Promoción a prod / Desplegar y probar"**, abrir la tienda en la URL del ambiente (ver [4.2 Ver el ambiente](#42-ver-el-ambiente)).
 
 Verificado el 05/12/2026 con el merge del #155 (run CI #177, commit `b038264`): dev y test con Newman en verde, promoción a prod aprobada por otro integrante y prueba de humo OK, en 32 min 34 s.
@@ -493,7 +493,7 @@ terraform apply test.tfplan
 
 Después de un revert, volver a mergear la rama original **no** trae el cambio de nuevo: Git considera que esos commits ya están en `main`. Para recuperarlo, la rama del arreglo empieza revirtiendo el revert ([Cómo revertir un despliegue](docs/procedimientos-alarmas.md#cómo-revertir-un-despliegue)).
 
-Con el rollback (y con la última forma), `main` y lo que corre en AWS quedan distintos hasta el próximo merge, que vuelve a desplegar el último commit: después hay que revertir el merge igual. Solo se puede volver a las imágenes que ECR conserva: las **5 últimas** de cada servicio ([ADR-0013](docs/adr/ADR-0013-configuracion-repositorios-ecr.md)). Para ver cuáles hay:
+Con el rollback (y con la última forma), `main` y lo que corre en AWS quedan distintos hasta el próximo merge, que vuelve a desplegar el último commit: después hay que revertir el merge igual. Solo se puede volver a las imágenes que ECR conserva: las **10 últimas** de cada servicio ([ADR-0013](docs/adr/ADR-0013-configuracion-repositorios-ecr.md)). Para ver cuáles hay:
 
 ```bash
 aws ecr describe-images --repository-name tero-catalog \
