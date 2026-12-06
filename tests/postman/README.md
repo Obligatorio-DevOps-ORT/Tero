@@ -23,12 +23,14 @@ docker run --rm -v "$PWD/tests/postman:/etc/newman" postman/newman:6.1.3-alpine 
 
 En Git Bash de Windows: anteponer `MSYS_NO_PATHCONV=1` y usar `$(pwd -W)` en lugar de `$PWD`.
 
-`baseUrl` es la única variable que cambia entre ambientes: contra Dev se pasa la URL del ALB.
+`baseUrl` es la única variable que cambia entre ambientes: contra dev o test se pasa la URL del ALB.
+
+Por qué `host.docker.internal` y no `localhost`: Newman corre dentro de su propio contenedor, y ahí `localhost` es el contenedor de Newman, no tu máquina. `host.docker.internal` apunta a la máquina donde está levantado `docker compose`. El environment `local` trae `http://localhost:8080` para usar la colección desde Postman, que sí corre en tu máquina.
 
 También se puede importar en Postman: la colección y el environment `local`.
 
 ## En el pipeline
 
-El job "Tests funcionales en dev (Newman)" corre la colección contra el ALB de dev después de cada despliegue (ADR-0034), y guarda el reporte JUnit como artifact (`reporte-newman`).
+La colección corre dentro de los jobs "Despliegue a dev" y "Promoción a test", contra el ALB de cada ambiente y después de su despliegue ([ADR-0039](../../docs/adr/ADR-0039-promocion-a-test-y-prod.md)). Tiene un límite de 10 minutos, y el reporte JUnit queda como artifact (`reporte-newman-dev` y `reporte-newman-test`). En prod no corre, porque crearía datos de prueba: ahí hay una prueba de humo que solo hace `GET`.
 
-Cada corrida deja datos de prueba en dev: un carrito por corrida (`customerId` con prefijo `postman-`) y una orden a nombre de "Prueba Postman" (`prueba@example.com`). Se reconocen por esos valores y no afectan a nadie.
+Cada corrida deja datos de prueba en dev y en test: un carrito por corrida (`customerId` con prefijo `postman-`) y una orden a nombre de "Prueba Postman" (`prueba@example.com`). Se reconocen por esos valores y no afectan a nadie.
