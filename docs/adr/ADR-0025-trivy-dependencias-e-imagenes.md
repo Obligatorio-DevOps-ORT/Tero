@@ -102,7 +102,7 @@ En este orden de preferencia:
 - Guardar los reportes de Trivy como artifact, igual que el de Semgrep.
 - ~~Fijar todas las dependencias de cart, incluidas las indirectas~~: hecho el 04/12/2026.
 - Sacar `src/checkout/.yarn/install-state.gz` del repo y sumarlo al `.gitignore`: es un archivo local de Yarn que cambia en cada instalación.
-- Sacar la excepción al age gate de checkout (npmPreapprovedPackages: ["cross-spawn@7.1.0"] en .yarnrc.yml) a partir del 06/12/2026. Se agregó el 01/12 porque la versión que corrige CVE-2026-137199 (CRITICAL) tenía 2 días.
+- ~~Sacar la excepción al age gate de checkout (npmPreapprovedPackages: ["cross-spawn@7.1.0"] en .yarnrc.yml) a partir del 06/12/2026~~: hecho el 06/12/2026. Ese día Trivy encontró CVE-2026-137197 (HIGH) en `cross-spawn` 7.1.0; se pasó a 7.1.1, que ya tenía más de 7 días, así que la excepción dejó de hacer falta.
 
 ## Uso de IA
 
