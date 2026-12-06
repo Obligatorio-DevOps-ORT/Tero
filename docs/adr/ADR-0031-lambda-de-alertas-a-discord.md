@@ -49,7 +49,7 @@ CloudWatch Alarm → SNS → Lambda (lambda/alertas/) → webhook de Discord
   - ~~S4-09: crear la Lambda, el tema SNS, el secreto y los permisos con Terraform~~ Hecho en S4-09 ([ADR-0040](ADR-0040-lambda-de-alertas-con-terraform.md)); el tema lo creó S4-07.
   - ~~Opcional: suscribir también un mail directo al tema SNS como respaldo si falla Discord~~ Decidido en S4-09: sin mail ([ADR-0040](ADR-0040-lambda-de-alertas-con-terraform.md)).
   - ~~S4-13: reemplazar `RUNBOOK_URL` por el link al procedimiento de respuesta~~ Hecho: apunta a `docs/procedimientos-alarmas.md`.
-  - S5-02: captura del mensaje en Discord como evidencia.
+  - ~~S5-02: captura del mensaje en Discord como evidencia~~ Hecho: los avisos rojos y verdes de una caída real de catalog en dev están en [`docs/observabilidad/alarma-disparada.md`](../observabilidad/alarma-disparada.md).
 
 ## Uso de IA
 

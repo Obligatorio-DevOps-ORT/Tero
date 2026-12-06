@@ -94,7 +94,7 @@ CloudWatch Alarm ──► SNS tero-<env>-alertas ──► Lambda tero-<env>-al
 - **Pendientes:**
   - Confirmar en el plan del CI del PR y en el deploy después del merge que la Lambda no se actualiza: así se ve que el zip da el mismo hash en el CI que en WSL.
   - Cargar `tero-test/discord-webhook` y `tero-prod/discord-webhook` cuando el pipeline promueva a esos ambientes (S4-03 y S4-04).
-  - S5-02: las capturas del mensaje rojo y del verde son la evidencia de una alarma disparada.
+  - ~~S5-02: las capturas del mensaje rojo y del verde son la evidencia de una alarma disparada~~ Hecho: [`docs/observabilidad/alarma-disparada.md`](../observabilidad/alarma-disparada.md) (6 avisos, todos con `status 204`).
 
 ## Uso de IA
 
