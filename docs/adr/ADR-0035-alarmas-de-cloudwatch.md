@@ -87,9 +87,9 @@ Un módulo nuevo, `infra/modules/alarms`, con:
 - **Qué haría cambiar esta decisión:** tráfico real en prod (pasar a porcentaje de 5xx), la exigencia de cifrar todo con KMS propia, o pasar a otra solución de métricas (Prometheus y Grafana).
 - **Pendientes:**
   - Si se agrega un servicio nuevo en `infra/services.tf`, sumarlo a `local.ecs_service_names` en `infra/main.tf` (desde S4-06 la lista está ahí y la comparten las alarmas y el dashboard, [ADR-0037](ADR-0037-metricas-y-dashboard-de-cloudwatch.md)).
-  - S4-09: suscribir la Lambda al tema.
-  - S4-13: un procedimiento de respuesta por alarma (`RUNBOOK_URL` de la Lambda).
-  - S5-02: disparar una alarma con `aws cloudwatch set-alarm-state` y guardar la evidencia.
+  - ~~S4-09: suscribir la Lambda al tema~~ Hecho en S4-09 ([ADR-0040](ADR-0040-lambda-de-alertas-con-terraform.md)).
+  - ~~S4-13: un procedimiento de respuesta por alarma (`RUNBOOK_URL` de la Lambda)~~ Hecho: `docs/procedimientos-alarmas.md`.
+  - ~~S5-02: disparar una alarma con `aws cloudwatch set-alarm-state` y guardar la evidencia~~ Hecho con una caída real en lugar de `set-alarm-state`: catalog a 0 tareas en dev disparó `catalog-sin-tareas` y `alb-5xx` ([`docs/observabilidad/alarma-disparada.md`](../observabilidad/alarma-disparada.md)). `sin-tareas` tardó casi 8 minutos en detectar, no 2: ver "Lo que aprendimos" en ese documento.
   - Después de la defensa (16/12): volver `enable_container_insights` a `false` en `dev.tfvars` o eliminar dev (ADR-0018).
   - Mejoras posibles: filtro de métrica sobre `level = "ERROR"` en los log groups, memoria de ElastiCache (`DatabaseMemoryUsagePercentage`) y 401 en `/auth/login` como señal de seguridad.
 
