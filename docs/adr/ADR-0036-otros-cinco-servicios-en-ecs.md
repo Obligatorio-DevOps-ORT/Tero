@@ -84,7 +84,7 @@
   - **"running" no es "sano"** en los services sin target group (catalog, cart, orders, checkout). `aws ecs wait services-stable` puede terminar bien con un service que se reinicia en loop. catalog y orders son distroless y no admiten un `healthCheck` de contenedor;
   - **un servicio nuevo en el namespace obliga a redesplegar sus clientes**. El deploy por SHA ([ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)) crea una task definition nueva en cada service, así que en un deploy normal todas las tasks se reemplazan;
   - **checkout y ui usan el execution role general**, que puede leer el secreto de RDS aunque no usen Postgres (ya aceptado en el ADR-0033);
-  - **admin se cae con un error de base de datos** (#120): sin la tabla `orders` (orders nunca migró), la pantalla de órdenes tira el proceso y el ALB devuelve 503 hasta que ECS lo levanta. Queda resuelto en la práctica cuando orders migra, pero el bug sigue abierto en #120.
+  - **admin se cae con un error de base de datos** (#120): sin la tabla `orders` (orders nunca migró), la pantalla de órdenes tira el proceso y el ALB devuelve 503 hasta que ECS lo levanta. Queda resuelto en la práctica cuando orders migra, ~~pero el bug sigue abierto en #120~~. Corregido en S4-20 (#120): admin responde 500 y sigue funcionando.
 - **Qué haría cambiar esta decisión:**
   - que se exija validar el certificado: `verify-full` en los drivers de Go y Python, y `require` con el bundle de CA en admin;
   - que se agreguen más servicios: ahí conviene pasar a `for_each`.
