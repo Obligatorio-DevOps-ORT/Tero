@@ -50,6 +50,19 @@ Los pasos detallados, y cómo recuperar el cambio más adelante (revirtiendo el 
 
 - **No revierte la base de datos:** si una versión cambió el esquema o los datos, volver a la imagen anterior no lo deshace. Hasta hoy ninguna versión migra esquemas.
 - **No revierte cambios de infraestructura:** el Terraform que se aplica es siempre el de `main`.
+- **Las versiones con tag `v*` se conservan siempre:** una regla de la lifecycle policy las excluye de la de los 10 ([ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md)). `v1.0.0` (`fa4f598`) se puede usar como destino del rollback sin importar cuántos merges pasen. Para marcar una versión nueva, se agrega el tag en ECR sobre el mismo manifest de la imagen del SHA, en los 6 repos. `--image-digest` hace que ECR rechace el cambio si el manifest no es exactamente el mismo, en lugar de crear una copia:
+
+  ```bash
+  SHA=<sha-completo>; TAG=<v1.1.0>; TYPES="application/vnd.oci.image.index.v1+json application/vnd.docker.distribution.manifest.list.v2+json application/vnd.oci.image.manifest.v1+json application/vnd.docker.distribution.manifest.v2+json"
+  for R in tero-catalog tero-cart tero-orders tero-checkout tero-ui tero-admin; do
+    IMG=$(aws ecr batch-get-image --repository-name $R --image-ids imageTag=$SHA --accepted-media-types $TYPES --output json)
+    aws ecr put-image --repository-name $R --image-tag $TAG \
+      --image-manifest "$(echo "$IMG" | jq -r '.images[0].imageManifest')" \
+      --image-manifest-media-type "$(echo "$IMG" | jq -r '.images[0].imageManifestMediaType')" \
+      --image-digest "$(echo "$IMG" | jq -r '.images[0].imageId.imageDigest')" \
+      --query image.imageId.imageDigest --output text
+  done
+  ```
 
 ## Prueba
 

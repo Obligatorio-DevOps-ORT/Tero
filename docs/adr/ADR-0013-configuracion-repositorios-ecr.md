@@ -38,6 +38,8 @@ La retención es una variable del módulo (`image_retention_count`, default 5) c
 
 **Actualización (2026-12-06):** se sube a **10** en `infra/global/main.tf` (`image_retention_count = 10`), sin tocar el default del módulo. Cada merge a `main` publica las 6 imágenes aunque solo cambie documentación (el 06/12 hubo 5 merges en un día): con 10, la imagen de prod y la ventana de rollback de S4-10 aguantan 10 merges sin promover. Son unos 4 GB como máximo, unos USD 0,40 por mes. Se descartó conservar los tags `v*`, porque la promoción a test y prod usa los tags con el SHA ([ADR-0039](ADR-0039-promocion-a-test-y-prod.md)) y esa regla no protegería la imagen de prod. El provider reemplaza la policy en lugar de actualizarla: entre el borrado y la creación, el repo queda unos segundos sin policy, y sin policy ECR no borra nada.
 
+**Actualización (2026-12-06, protección de versiones):** se suma una regla con `rulePriority` 1 que conserva las imágenes con un tag que empieza con `v` (`tagStatus = "tagged"`, `tagPrefixList = ["v"]`, `countNumber = 100`); la regla de las 10 pasa a prioridad 2. ECR no tiene una acción "conservar", pero una imagen que selecciona una regla de más prioridad no la puede borrar una de menos prioridad, y la regla con `tagStatus = "any"` tiene que ser la última. Lo descartado en el párrafo anterior sigue valiendo para la imagen que corre en prod, porque la promoción usa el SHA. Esta regla protege otra cosa: las versiones que el equipo marca a mano, como `v1.0.0` (la de la entrega), que es el destino del rollback en la defensa ([ADR-0041](ADR-0041-rollback-con-un-workflow-manual.md)). El tag se agrega en ECR sobre el mismo manifest, así la imagen conserva también el tag del SHA que usa el workflow de rollback (comando en [`docs/rollback.md`](../rollback.md#límites)). Ningún SHA empieza con `v`, porque son hexadecimales. Se probó con un preview de la policy con la regla de las 10 bajada a 1: ECR borraría 24 artefactos de `tero-catalog` y conserva los 3 de `v1.0.0` (índice, imagen y attestation), porque los hijos de un índice que se conserva no se borran.
+
 ### 4. `force_delete` como variable, con default `false`
 
 Terraform no puede borrar un repo que tiene imágenes. Con `force_delete = true`, el `destroy` borra el repo y sus imágenes.
@@ -68,7 +70,7 @@ El cifrado no se declara: ECR cifra las imágenes por defecto con AES-256.
 ## Cuándo revisar esta decisión
 
 - Si el CI empieza a publicar imágenes de PR: subir la retención o separar esas imágenes con una regla por prefijo de tag.
-- Si hace falta volver a una versión más vieja que los últimos 10 merges, o si S4-10 empieza a promover con tags `v*`: sumar una regla con `rulePriority` 1 que los conserve.
+- Si hace falta volver a una versión más vieja que los últimos 10 merges: subir la retención, o marcar esa versión con un tag `v*` si su imagen todavía está en ECR. La regla que conserva los `v*` ya existe desde el 2026-12-06.
 - Si el equipo necesita bloquear despliegues por vulnerabilidades: CI/CD lee el resultado del escaneo, o se evalúa el escaneo mejorado (Amazon Inspector).
 - Si Tero pasa a producción: `force_delete = false`.
 
