@@ -834,7 +834,7 @@ Tero/
 │   ├── pipeline.md                   # Diagrama del pipeline de CI/CD con las etapas de seguridad
 │   ├── procedimientos-alarmas.md     # Qué hacer cuando se dispara cada alarma, y cómo revertir un despliegue
 │   ├── registro-de-hallazgos.md      # Hallazgos de seguridad: remediaciones y excepciones justificadas
-│   └── rollback.md                   # Cómo volver a una versión anterior (workflow de rollback y revert con PR)
+│   ├── rollback.md                   # Cómo volver a una versión anterior (workflow de rollback y revert con PR)
 │   └── uso-de-ia.md                  # Herramientas de IA usadas por el equipo, para qué y cómo se verificó lo generado
 ├── infra/                      # Infraestructura como código (Terraform)
 │   ├── envs/                   # Valores por ambiente: dev.tfvars, test.tfvars, prod.tfvars
