@@ -59,6 +59,7 @@ Este README explica cómo correr Tero en local y cómo desplegarlo y operarlo en
 | 4.1 | Tests funcionales (Postman y Newman) | [`tests/postman/`](tests/postman/README.md) |
 | 4.4 | Informe de análisis estático | [`docs/informe-analisis-estatico.md`](docs/informe-analisis-estatico.md) |
 | 5.5 | Hallazgos de seguridad: remediaciones y excepciones | [`docs/registro-de-hallazgos.md`](docs/registro-de-hallazgos.md) |
+| 6 y 9.2 | Estrategia de ramas (GitHub Flow) y recorrido de un PR | [`docs/estrategia-de-ramas.md`](docs/estrategia-de-ramas.md) |
 | 6 y 9.2 | Decisiones de diseño (ADRs), con sus alternativas | [`docs/adr/`](docs/adr/README.md) |
 | 6.3 | PRs con revisión entre integrantes | [`docs/pr-con-revision/`](docs/pr-con-revision/) |
 | 7.2 | Servicio serverless: Lambda de alertas | [`lambda/alertas/`](lambda/alertas/README.md) |
@@ -114,6 +115,8 @@ La infraestructura está en una cuenta AWS propia del equipo, en la región `us-
 | Herramienta | Versión mínima | Probado con | Para qué | Verificar con |
 |---|---|---|---|---|
 | [GitHub CLI (gh)](https://cli.github.com/) | — | 2.103.3 | Crear PRs e issues y trabajar con el tablero desde la terminal | `gh --version` |
+
+Cómo nombrar las ramas, abrir los PRs y quién revisa y mergea: [`docs/estrategia-de-ramas.md`](docs/estrategia-de-ramas.md) ([ADR-0003](docs/adr/ADR-0003-github-flow-y-proteccion-de-main.md)).
 
 Para correr en local los tests funcionales (Newman) o las pruebas de la Lambda de alertas no hace falta instalar nada más: se corren con Docker. Ver [`tests/postman/README.md`](tests/postman/README.md) y [`lambda/alertas/README.md`](lambda/alertas/README.md).
 
@@ -819,6 +822,7 @@ Tero/
 │   ├── tablero/                # Capturas del tablero Kanban (inicio, mitad y cierre)
 │   ├── pr-con-revision/        # Evidencia de PRs con revisión real (#102 y #126)
 │   ├── observabilidad/         # Evidencia de métricas (Container Insights), dashboard y logs centralizados
+│   ├── estrategia-de-ramas.md        # Diagrama de la estrategia de ramas (GitHub Flow) y reglas de los PRs
 │   ├── informe-analisis-estatico.md  # Resultados del análisis estático y recomendaciones
 │   ├── observaciones-auditor.md      # Cómo se resolvió cada observación del auditor
 │   ├── pipeline.md                   # Diagrama del pipeline de CI/CD con las etapas de seguridad

@@ -78,7 +78,7 @@ flowchart TD
     class H,I,J,L despliegue
 ```
 
-Un commit nuevo en la rama descarta las aprobaciones anteriores, así que después de corregir hay que volver a pedir la revisión.
+Un push que cambia lo que modifica el PR descarta las aprobaciones anteriores, así que después de corregir hay que volver a pedir la revisión. Traer `main` a la rama sin cambiar el diff del PR no las descarta (pasó en el #157).
 
 ## 3. Reglas
 
@@ -93,6 +93,8 @@ Un commit nuevo en la rama descarta las aprobaciones anteriores, así que despu�
 ## 4. Por qué no hay una rama por ambiente
 
 En GitFlow o GitLab Flow, cada ambiente suele tener su rama (`develop`, `release/*`, `pre-prod`). Acá no hace falta: la promoción la hace el pipeline con la **misma imagen** (tag = SHA del commit), de dev a test y, con aprobación, a prod ([ADR-0039](adr/ADR-0039-promocion-a-test-y-prod.md)). Así, lo que llega a prod es exactamente lo que se probó en dev y en test, sin volver a construir ni a mergear.
+
+Volver atrás también sigue este flujo: el merge se revierte en una rama nueva (botón **Revert** del PR, o `git revert -m 1 <sha-del-merge>`), que entra por PR y el pipeline despliega como cualquier cambio. Los pasos de la promoción y del revert están en el [README, 4.1 y 4.7](../README.md#41-cómo-se-despliega-automático).
 
 ## Uso de IA
 

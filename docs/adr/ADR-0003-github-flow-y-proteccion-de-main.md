@@ -16,7 +16,7 @@ Usamos **GitHub Flow**: una sola rama de larga vida (`main`) y una rama corta po
 **Ruleset `proteccion-main`** (sin bypass, ni siquiera para los Owners):
 
 - PR obligatorio, con al menos **1 aprobación** de alguien distinto al autor.
-- Las aprobaciones se descartan si se hace un push nuevo.
+- Las aprobaciones se descartan si un push nuevo cambia el diff del PR (traer `main` sin cambiarlo no las descarta, visto en el #157).
 - Todas las conversaciones resueltas antes del merge.
 - Checks obligatorios del CI (15, verificados el 2026-12-06): Gitleaks, Semgrep (ver [ADR-0022](ADR-0022-seguridad-del-pipeline.md)), SonarQube Cloud ([ADR-0028](ADR-0028-calidad-con-sonarqube-cloud.md)), Trivy en dependencias ([ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md)), el build de los 6 servicios (con el escaneo de la imagen), `Terraform (fmt y validate)` y `Terraform plan` de dev, test, prod y global.
 - No se puede borrar `main` ni hacer *force push*.
