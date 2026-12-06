@@ -62,6 +62,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0035](ADR-0035-alarmas-de-cloudwatch.md) | Dos alarmas de CloudWatch (servicio sin tareas y 5xx del ALB) que avisan por un tema SNS | Aceptada |
 | [ADR-0037](ADR-0037-metricas-y-dashboard-de-cloudwatch.md) | Métricas por servicio con Container Insights y un dashboard de CloudWatch en Terraform | Aceptada |
 | [ADR-0039](ADR-0039-promocion-a-test-y-prod.md) | Promoción de la misma imagen de dev a test y a prod, con un workflow reutilizable y aprobación manual en prod | Aceptada |
+| [ADR-0041](ADR-0041-rollback-con-un-workflow-manual.md) | Rollback con un workflow manual que redespliega la imagen de un SHA anterior, seguido de un revert con PR | Aceptada |
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
