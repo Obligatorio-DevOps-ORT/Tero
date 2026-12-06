@@ -79,7 +79,7 @@ Tiempos de detección:
 
 - `alb-5xx`: **3 minutos** desde el primer error (20:50 → 20:53:26).
 - `catalog-sin-tareas`: **casi 8 minutos** desde que se detuvo la tarea (20:50:08 → 20:58:00).
-- Desde el cambio de estado de la alarma hasta el aviso en Discord: **menos de 1 s**, salvo el primero, que tardó 6 s porque la Lambda arrancó en frío.
+- Desde el cambio de estado de la alarma hasta el aviso en Discord: **menos de 1 s**, salvo el primero, que tardó 6 s porque en la primera ejecución la Lambda carga `boto3` y lee el secreto del webhook (después queda en caché).
 
 ## Evidencia en Discord
 
@@ -218,13 +218,13 @@ aws logs filter-log-events --log-group-name /aws/lambda/tero-dev-alertas \
 
 Un aviso por cada cambio de estado del historial (6 en total), todos con `204`, que es la respuesta de Discord cuando acepta el mensaje. La URL del webhook no aparece en ningún log: es un secreto y vive en Secrets Manager.
 
-La primera invocación arrancó en frío. Su línea `REPORT` (filtro `REPORT` en el mismo log group):
+La línea `REPORT` de la primera invocación (filtro `REPORT` en el mismo log group):
 
 ```
 REPORT RequestId: d1b58822-22cb-48dd-b1c9-f635ba708ce2    Duration: 5850.46 ms    Billed Duration: 5992 ms    Memory Size: 128 MB    Max Memory Used: 88 MB    Init Duration: 140.58 ms
 ```
 
-Casi 6 s, dentro del timeout de 15 s: en frío se suman la lectura del secreto y el envío a Discord (ADR-0040). Las siguientes, con la Lambda ya caliente, salieron en menos de 1 s.
+Casi 6 s, dentro del timeout de 15 s. El arranque del entorno fue rápido (`Init Duration: 140 ms`): el tiempo es de la ejecución. En la primera invocación, `obtener_webhook_url()` importa `boto3`, abre la conexión con Secrets Manager y lee el secreto, y después se abre la conexión con Discord (ADR-0040). La URL queda guardada en `_webhook_cache`, así que las invocaciones siguientes no vuelven a leer el secreto y salieron en menos de 1 s.
 
 ### Errores 5xx del ALB, minuto a minuto
 
@@ -286,7 +286,7 @@ Las otras 5 alarmas `sin-tareas` no se movieron en toda la prueba: cada una vigi
 1. **`sin-tareas` tardó casi 8 minutos, no 2.** La condición pide 2 períodos de 60 s sin tareas, y el último dato de catalog es de las 20:50. Aun así, CloudWatch no cambió el estado hasta las 20:58. La explicación más probable es que, cuando una métrica deja de llegar, CloudWatch espera un tiempo por si los datos llegan tarde antes de contar los faltantes como alarma. Para dev alcanza. Si en prod hiciera falta detectar antes, se puede comparar `RunningTaskCount` con `DesiredTaskCount` o escuchar los eventos de ECS con EventBridge, en lugar de depender de la falta de datos.
 2. **"Levantado" en ECS no es lo mismo que "listo para atender".** La tarea nueva arrancó a las 21:00:24, pero el service llegó a *steady state* recién a las 21:01:11, 47 s después. Las recargas de ese minuto dieron 42 errores. Antes de probar un servicio recién levantado hay que esperar a que termine `aws ecs wait services-stable`.
 3. **`alb-5xx` se evalúa cada minuto sobre los últimos 5.** Por eso puede volver a OK y sonar de nuevo un minuto después si entran errores nuevos (21:02:26 → 21:03:26). No es un error de la alarma: cada aviso corresponde a errores reales.
-4. **El cuello de botella es la detección, no el aviso.** Desde que la alarma cambia de estado, SNS y la Lambda tardan menos de 1 s en llegar a Discord (6 s la primera vez, por el arranque en frío).
+4. **El cuello de botella es la detección, no el aviso.** Desde que la alarma cambia de estado, SNS y la Lambda tardan menos de 1 s en llegar a Discord (6 s la primera vez, por la carga de `boto3` y la lectura del secreto, que después quedan en caché).
 5. **Container Insights no publica datos de un servicio con 0 tareas deseadas.** Con 1 deseada y ninguna corriendo, publica un `0`. La alarma `sin-tareas` cubre los dos casos porque trata la falta de datos como alarma (ADR-0035).
 
 ## Cómo repetir la prueba
