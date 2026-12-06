@@ -93,8 +93,11 @@ jobs:
       - name: Bajar el código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Sin attestation de provenance: con ella, cada push sube 3 artefactos a ECR (un índice
+      # con el tag, la imagen y la attestation sin tag) y la retención de 10 alcanzaba para
+      # 3 o 4 merges. Sin ella, 1 push = 1 imagen (ADR-0013, ADR-0041)
       - name: Construir la imagen de ${{ matrix.servicio }}
-        run: docker build -t tero-${{ matrix.servicio }}:${{ github.sha }} ./src/${{ matrix.servicio }}
+        run: docker build --provenance=false -t tero-${{ matrix.servicio }}:${{ github.sha }} ./src/${{ matrix.servicio }}
 
       - name: Escanear la imagen con Trivy
         run: |

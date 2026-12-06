@@ -25,6 +25,11 @@ Cómo volver un ambiente a una versión que ya funcionó, sin credenciales de AW
 
 En dev tarda unos 5 minutos.
 
+**Si algo sale distinto** (observaciones de @Mariocgf en la revisión del #162):
+
+- **La verificación da OK pero falla solo Newman:** el rollback quedó bien, pero la colección de Postman es la de `main` (la última versión). Si el merge con el error también cambió la colección, la versión anterior no pasa un test que todavía no existía. Revisar en el reporte si el que falla es un test nuevo antes de seguir.
+- **El run termina en *Cancelled*:** GitHub deja un solo run esperando por ambiente (`concurrency`). Si había un despliegue en curso y llegó otro (por ejemplo, la promoción del revert), el rollback que esperaba se cancela solo. Volver a dispararlo.
+
 ## 2. Revert con PR: que `main` vuelva a coincidir
 
 Después del rollback, `main` sigue teniendo la versión con el error. Si alguien mergea cualquier cosa, el pipeline vuelve a desplegar el último commit de `main`, con el error incluido. Por eso, enseguida:
@@ -36,7 +41,7 @@ Los pasos detallados, y cómo recuperar el cambio más adelante (revirtiendo el 
 
 ## Límites
 
-- **Hasta 10 merges atrás:** ECR conserva las 10 últimas imágenes de cada servicio ([ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md)). Cuentan todos los merges, también los de documentación. Para ver qué hay:
+- **Hasta 10 merges atrás:** ECR conserva las 10 últimas imágenes de cada servicio ([ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md)). Cuentan todos los merges, también los de documentación. Hasta el 06/12 cada merge subía 3 artefactos por servicio (la imagen, un índice y una attestation de provenance), así que la ventana real era de 3 o 4 merges; desde ese día el build usa `--provenance=false` y cada merge sube 1 sola imagen. Las versiones anteriores al cambio siguen ocupando 3 lugares hasta que expiran. Para ver qué hay:
 
   ```bash
   aws ecr describe-images --repository-name tero-catalog \
@@ -48,4 +53,46 @@ Los pasos detallados, y cómo recuperar el cambio más adelante (revirtiendo el 
 
 ## Prueba
 
-La prueba en dev (rollback de `v1.0.0` a la versión anterior y vuelta a `v1.0.0`), con capturas, se suma a esta sección después del merge del workflow.
+Hecha en dev el 06/12/2026, con el workflow recién mergeado (PR [#162](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/162)). La versión actual era **`v1.0.0`** (`fa4f598`, el merge del #162, ya promovida a prod) y la anterior, la del merge del #161 (`7a151ea`). Se volvió dev a la anterior y después de vuelta a `v1.0.0`, con el mismo workflow.
+
+| Paso | Run | Resultado | Capturas |
+| --- | --- | --- | --- |
+| Tag `v1.0.0` sobre `fa4f598` y Release con las notas de la versión | — | Tag anotado y Release publicado | [01](rollback/01-release-v1.0.0.png) |
+| Rollback de dev a `7a151ea` | Rollback #1 (5 min 24 s) | Las 6 imágenes encontradas en ECR; los 6 services con `7a151eae…`; Newman 7/7 | [02](rollback/02-formulario-rollback-a-7a151ea.png), [03](rollback/03-run-rollback-a-7a151ea.png), [04](rollback/04-validacion-imagenes-ecr-7a151ea.png), [05](rollback/05-verificacion-services-7a151ea.png), [06](rollback/06-newman-rollback-7a151ea.png) |
+| Vuelta de dev a `v1.0.0` | Rollback #2 (5 min 43 s) | Las 6 imágenes encontradas en ECR; los 6 services con `fa4f5984…`; Newman 7/7 | [07](rollback/07-formulario-vuelta-a-v1.0.0.png), [08](rollback/08-run-vuelta-a-v1.0.0.png), [09](rollback/09-validacion-imagenes-ecr-v1.0.0.png), [10](rollback/10-verificacion-services-v1.0.0.png), [11](rollback/11-newman-vuelta-a-v1.0.0.png) |
+
+Qué se ve en los dos runs:
+
+- **El Terraform fue el de `main`:** los dos runs muestran `fa4f598 main` como commit del run; solo la imagen cambió. El paso "Confirmar que se dispara desde main" queda salteado porque la condición para fallar no se cumplió.
+- **La validación previa funcionó:** "Confirmar que las 6 imágenes siguen en ECR" listó las 6 imágenes del SHA pedido antes del `apply` (unos 10 s en total).
+- **La verificación es la que prueba el rollback:** después del `apply`, cada service corría la imagen del SHA pedido, sin rollback del circuit breaker.
+- **Newman pasó en las dos versiones:** el flujo de compra funciona tanto en `7a151ea` como en `v1.0.0`, que solo difieren en documentación y en el workflow.
+- **Dev quedó otra vez en `v1.0.0`**, igual que test y prod: `main` y lo que corre coinciden, así que no hizo falta un revert.
+
+### 1. Release `v1.0.0`
+
+![Release v1.0.0 sobre fa4f598, con la lista de PRs](rollback/01-release-v1.0.0.png)
+
+### 2. Rollback de dev a la versión anterior (`7a151ea`)
+
+![Formulario de Run workflow: main, dev y el SHA de la versión anterior](rollback/02-formulario-rollback-a-7a151ea.png)
+
+![Run Rollback #1 en verde: validación y despliegue](rollback/03-run-rollback-a-7a151ea.png)
+
+![Las 6 imágenes de 7a151ea siguen en ECR](rollback/04-validacion-imagenes-ecr-7a151ea.png)
+
+![Los 6 services de dev corren 7a151ea](rollback/05-verificacion-services-7a151ea.png)
+
+![Newman 7/7 contra dev con la versión anterior](rollback/06-newman-rollback-7a151ea.png)
+
+### 3. Vuelta de dev a `v1.0.0` (`fa4f598`)
+
+![Formulario de Run workflow: main, dev y el SHA de v1.0.0](rollback/07-formulario-vuelta-a-v1.0.0.png)
+
+![Run Rollback #2 en verde](rollback/08-run-vuelta-a-v1.0.0.png)
+
+![Las 6 imágenes de v1.0.0 siguen en ECR](rollback/09-validacion-imagenes-ecr-v1.0.0.png)
+
+![Los 6 services de dev corren v1.0.0](rollback/10-verificacion-services-v1.0.0.png)
+
+![Newman 7/7 contra dev con v1.0.0](rollback/11-newman-vuelta-a-v1.0.0.png)
