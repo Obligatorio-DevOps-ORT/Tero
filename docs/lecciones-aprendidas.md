@@ -73,33 +73,23 @@ Ideas que salieron del repaso, por si sirven (borrar este comentario al completa
 
 ## 3. Nicolás — CI/CD y seguridad del pipeline
 
-> **Pendiente de completar por Nicolás.** Usar el mismo formato que la sección 1 (Qué pasó / Qué aprendí / Qué haría distinto), con 3 lecciones y links a los PRs o issues.
+### 3.1 Gitleaks revisa la historia, no solo cómo queda el código
 
-<!--
-Ideas que salieron del repaso, por si sirven (borrar este comentario al completar):
-- Gitleaks revisa todo el historial del PR, no solo el resultado final: hubo que reescribir la rama (#155).
-- El 500 de cart en dev por una dependencia indirecta sin fijar (#145, #152).
-- Un CVE nuevo rompe Trivy en todos los PRs aunque el código no cambie (#159).
-- Un check nuevo se suma al ruleset recién cuando está en `main`; si no, los PRs quedan en "Expected".
--->
+- **Qué pasó:** en el PR de la promoción a test y prod ([PR #155](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/155)), el primer commit pasaba los secrets al workflow de despliegue con `secrets: inherit`. Semgrep lo marcó y lo corregí en un commit nuevo, pero Gitleaks siguió fallando: escanea todo el historial, y el commit viejo seguía ahí. Si entraba a `main`, iba a fallar en todos los PRs que vinieran después. Tuve que reescribir la rama en un solo commit limpio (`git reset --soft` y `push --force-with-lease`).
+- **Qué aprendí:** un escaneo de secretos sobre todo el historial (lo que decidimos en el [ADR-0029](adr/ADR-0029-secretos-del-historial-de-git.md)) no se arregla con un commit que corrige: lo que entra a la historia queda. Por eso hay que mirar qué se commitea antes del push, y no después. También aprendí que en una rama propia, todavía sin mergear, reescribir la historia es seguro, y que `--force-with-lease` evita pisar el trabajo de otro.
+- **Qué haría distinto:** correr Gitleaks y Semgrep en local antes del primer push de cualquier cambio en los workflows, igual que hacíamos con Trivy.
 
-### 3.1 _Título de la lección_
+### 3.2 Una dependencia sin fijar puede romper un ambiente sin que nadie toque el código
 
-- **Qué pasó:**
-- **Qué aprendí:**
-- **Qué haría distinto:**
+- **Qué pasó:** cart empezó a devolver 500 en todos los requests de dev, y Newman lo detectó contra el ALB. Nadie había cambiado el código de cart: un build nuevo había bajado sola la versión 1.46.0 de `opentelemetry-api`, una dependencia indirecta que no estaba fijada en `requirements.txt` y que rompía la telemetría de FastAPI. Lo diagnostiqué en local corriendo `pip` dentro del contenedor, fijé todas las dependencias con las versiones de una imagen que funcionaba ([PR #145](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/145)) y después sumé `pip install --no-deps` y `pip check`, para que el build falle si falta fijar alguna ([PR #152](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/152)).
+- **Qué aprendí:** que el build sea reproducible no depende solo del Dockerfile y del tag de la imagen: también de fijar todas las dependencias, incluidas las indirectas. Y que los tests funcionales después del despliegue valen la pena: sin Newman, el error lo habría descubierto alguien usando la tienda.
+- **Qué haría distinto:** fijar las dependencias de todos los servicios desde el primer Dockerfile, y correr Newman también en los PRs, contra `docker compose`, para detectar este tipo de error antes del merge y no en dev. Quedó como mejora futura ([issue #148](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/148)).
 
-### 3.2 _Título de la lección_
+### 3.3 Verificar en el sistema real, no en lo que dice la configuración
 
-- **Qué pasó:**
-- **Qué aprendí:**
-- **Qué haría distinto:**
-
-### 3.3 _Título de la lección_
-
-- **Qué pasó:**
-- **Qué aprendí:**
-- **Qué haría distinto:**
+- **Qué pasó:** la retención de ECR estaba configurada en 10 imágenes y la documentación decía que el rollback podía volver hasta 10 merges atrás. Al aplicar el cambio, Mario miró qué había realmente en ECR y encontró que cada push subía 3 artefactos por servicio (la imagen, un índice y una attestation de provenance que BuildKit agrega por defecto), y que la regla los contaba a todos: la ventana real era de 3 o 4 merges, también para la imagen que corría en prod ([PR #164](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/164)). Lo corregí con `docker build --provenance=false` ([PR #165](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/165)), y Mario sumó una regla que conserva siempre las versiones con tag `v*` ([PR #167](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/167)).
+- **Qué aprendí:** una herramienta puede agregar cosas por defecto que no se ven en el workflow, y eso cambia cálculos que parecían seguros. Un dato como "10 merges" hay que comprobarlo mirando el sistema (`aws ecr describe-images`), no deducirlo de la configuración. Pasó lo mismo con el rollback: lo dimos por funcionando recién después de probarlo en dev, ida y vuelta ([`rollback.md`](rollback.md)).
+- **Qué haría distinto:** después de cada cambio en el pipeline, revisar lo que efectivamente produce (las imágenes en ECR, los services en ECS), además de que el run quede en verde.
 
 ---
 
