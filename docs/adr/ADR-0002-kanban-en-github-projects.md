@@ -33,7 +33,7 @@ Usamos **Kanban** en **GitHub Projects** (tablero "Tareas Obligatorio DevOps", p
 
 | Opción | A favor | En contra |
 | --- | --- | --- |
-| **Kanban** | Flujo continuo, sin roles ni ceremonias obligatorias; encaja con tareas de tamaños distintos | Sin sprints, el riesgo es perder el ritmo: lo compensa una reunión semanal |
+| **Kanban** | Flujo continuo, sin roles ni ceremonias obligatorias; encaja con tareas de tamaños distintos | Sin sprints, el riesgo es perder el ritmo: ~~lo compensa una reunión semanal~~ lo compensamos coordinando por WhatsApp cada vez que hizo falta (ver "Consecuencias") |
 | Scrum | Sprint Goal y ritmo fijo | Exige PO y Scrum Master que no tenemos; Planning, Daily, Review y Retro pesan mucho para 3 personas en 5 semanas |
 | Jira / Trello | Más funciones de gestión | Quedan fuera de GitHub: se pierde el vínculo automático tarea → PR → código |
 
@@ -42,10 +42,11 @@ Usamos **Kanban** en **GitHub Projects** (tablero "Tareas Obligatorio DevOps", p
 - **Lo bueno:** trazabilidad completa de tarea a código, que el auditor puede seguir desde la tarjeta hasta el commit; el estado del tablero se actualiza solo al mergear.
 - **Lo que aceptamos:**
   - GitHub no bloquea al pasarse del límite: solo lo marca en la columna. La regla se cumple por acuerdo, no por la herramienta.
-  - Una tarea sin código puede quedar esperando en En revisión hasta que alguien la verifique. Se repasa en la reunión semanal.
-  - Sumamos una reunión semanal corta para repriorizar (Kanban con una práctica de Scrum, a veces llamado "Scrumban").
+  - Una tarea sin código puede quedar esperando en En revisión hasta que alguien la verifique. ~~Se repasa en la reunión semanal.~~
+  - ~~Sumamos una reunión semanal corta para repriorizar (Kanban con una práctica de Scrum, a veces llamado "Scrumban").~~
+  - **Actualización (06/12):** la reunión semanal no se hizo. Coordinamos por WhatsApp cada vez que hizo falta: para acordar decisiones, ordenar tareas que dependían de otras y resolver problemas. Lo acordado se pasaba a GitHub (comentarios en issues y PRs, ADRs), así que la trazabilidad no se perdió.
 - **Qué haría cambiar esta decisión:** si el equipo creciera o hubiera un cliente que priorizara por iteraciones.
-- **Pendientes:** fijar el día de la reunión semanal (S1-16).
+- **Pendientes:** ~~fijar el día de la reunión semanal (S1-16)~~ No se hizo: ver la actualización en "Lo que aceptamos".
 
 ## Uso de IA
 

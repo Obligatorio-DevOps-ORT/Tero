@@ -90,8 +90,10 @@
   - que se agreguen más servicios: ahí conviene pasar a `for_each`.
 - **Pendientes:**
   - **Hecho (2026-12-04): la verificación después del merge.** Dev se despliega desde el pipeline en cada push a `main` (#142), y cart volvió a funcionar con las dependencias fijadas en #145. Con la imagen `675546b`, Newman (#146) hizo la compra completa (catálogo, carrito, checkout y orden, con `201`), la orden aparece en admin y en #44 está la consulta de Logs Insights sobre los 6 log groups, con los requests de orders (en cart, el campo `service` dice `carts`). La captura de catalog ya estaba en #44 desde antes del merge;
-  - probar `readonly_root_filesystem` en cart, checkout, ui y admin;
   - **Hecho:** el PR de alarmas (S4-07, #143) se mergeó después que este y suma los 6 services a la alarma de "sin tareas" (`module.alarms`, en `infra/main.tf`).
+
+- **Mejoras futuras (no se hicieron):**
+  - probar `readonly_root_filesystem` en cart, checkout, ui y admin (hoy solo lo tienen catalog y orders).
 
 ## Uso de IA
 

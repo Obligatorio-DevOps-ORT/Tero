@@ -112,8 +112,8 @@ Lo declaramos explícito para no depender del valor por defecto.
   - Que el costo de ingesta pese frente a los créditos → bajar el volumen de logs o pasar a `INFREQUENT_ACCESS` los servicios que no tengan alarmas.
   - Que la auditoría pida guardar más tiempo o con una clave propia → subir `log_retention_days` en prod o agregar KMS.
 - **Pendientes:**
-  - S3-04: `logConfiguration` de cada task definition con estos valores, y `GIN_MODE=release` en catalog y orders para que Gin no escriba líneas `[GIN-debug]` en texto.
-  - Después del primer despliegue en dev (S3-10): verificar que lleguen los logs de los 6 servicios con la consulta de Logs Insights de arriba y guardar una captura como evidencia. Quedó anotado en el issue de S3-10 (#44).
+  - ~~S3-04: `logConfiguration` de cada task definition con estos valores, y `GIN_MODE=release` en catalog y orders para que Gin no escriba líneas `[GIN-debug]` en texto.~~ Hecho en #141.
+  - ~~Después del primer despliegue en dev (S3-10): verificar que lleguen los logs de los 6 servicios con la consulta de Logs Insights de arriba y guardar una captura como evidencia. Quedó anotado en el issue de S3-10 (#44).~~ Hecho en #44; capturas 06–08 en [`docs/observabilidad/`](../observabilidad/README.md) (#157).
 
 ## Uso de IA
 

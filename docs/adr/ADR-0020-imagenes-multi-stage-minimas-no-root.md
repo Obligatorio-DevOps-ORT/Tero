@@ -49,7 +49,7 @@ Resultados (comprimida, antes → después): catalog 570 MB → 9,33 MB · order
   - catalog compilado sin CGO no puede usar el modo `in-memory` (SQLite). Tero siempre usa Postgres, así que no afecta.
   - Python queda fijo en 3.12: `psycopg2-binary` 2.9.9 no tiene versión precompilada para 3.13.
   - Los tags de versión reciben parches, así que dos builds del mismo commit pueden dar imágenes distintas.
-- **Pendientes:** decidir si se fijan las imágenes base por digest (`@sha256:…`) y cómo se actualizan (a mano, Dependabot o Renovate). Va en un ADR aparte.
+- **Pendientes:** decidir si se fijan las imágenes base por digest (`@sha256:…`) y cómo se actualizan (a mano, Dependabot o Renovate). ~~Va en un ADR aparte.~~ No se decidió antes de la entrega: queda como decisión abierta en el [índice de ADRs](README.md) y como deuda H en [`docs/observaciones-auditor.md`](../observaciones-auditor.md).
 
 ## Uso de IA
 

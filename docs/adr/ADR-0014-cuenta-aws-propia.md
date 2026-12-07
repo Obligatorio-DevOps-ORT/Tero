@@ -78,11 +78,16 @@ Ningún otro integrante del equipo estaba usando recursos de AWS.
 ## Pendientes
 
 - **Hecho (2026-12-04): acceso del equipo a la consola.** Romina y Nicolás fueron invitados desde "Configuración → Equipo" de la consola, que ya no ofrece crear usuarios de IAM con consola para personas. Entran con un AWS Builder ID propio (gratis, sin cuenta de AWS ni tarjeta), con acceso de administrador al proyecto Tero y sin acceso a la facturación. No se comparte la credencial raíz, que puede cerrar la cuenta o cambiar cualquier configuración. Las invitaciones vencen a los 14 días (18/12): hay que aceptarlas antes de la defensa.
-- **Verificar el segundo mail del presupuesto:** la consola muestra "1/2 emails verified", así que uno de los destinatarios no recibe las alertas.
+- ~~**Verificar el segundo mail del presupuesto:** la consola muestra "1/2 emails verified", así que uno de los destinatarios no recibe las alertas.~~ No se verificó (07/12): la confirmación del segundo correo pedía iniciar sesión y se complicó. Las alertas del presupuesto y del límite de gasto llegan solo al mail de la cuenta, y el dueño de la cuenta avisa al equipo.
 - **Hecho (2026-12-04): alertas más tempranas.** Con el plan pago, el límite de gasto de USD 100 avisa por mail al 50, 75 y 90 %, además del presupuesto de USD 50 ([ADR-0038](ADR-0038-ambientes-test-y-prod.md)).
-- Revisar los créditos restantes en cada reunión semanal, sobre todo cuando se levanten RDS, ElastiCache y el NAT.
-- Documentar en el README el `terraform init -reconfigure` que hace falta cuando cambia el bucket del backend.
-- Cerrar S1-08 (prueba en Learner Lab).
+- ~~Revisar los créditos restantes en cada reunión semanal, sobre todo cuando se levanten RDS, ElastiCache y el NAT.~~ Cambiado el 06/12: no hubo reuniones semanales ([ADR-0002](ADR-0002-kanban-en-github-projects.md)). Se revisa el gasto antes de prender RDS, ElastiCache o el NAT; las alertas del presupuesto y del límite de gasto llegan por mail.
+- ~~Documentar en el README el `terraform init -reconfigure` que hace falta cuando cambia el bucket del backend.~~ Hecho en #157 (README, sección 4.4).
+- ~~Cerrar S1-08 (prueba en Learner Lab).~~ Hecho (#8).
+
+
+## Mejoras futuras (no se hicieron)
+
+- Sumar un segundo destinatario verificado a las alertas del presupuesto y del límite de gasto, para que no dependan de un solo correo.
 
 ## Referencias
 

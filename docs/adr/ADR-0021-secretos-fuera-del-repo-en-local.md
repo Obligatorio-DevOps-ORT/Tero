@@ -35,8 +35,8 @@ Esta decisión cubre el entorno **local**. Los secretos en AWS (Secrets Manager 
   - Los valores viejos siguen en el **historial público** de git (ver [ADR-0004](ADR-0004-repositorio-publico-en-organizacion-propia.md)). No se pueden usar en ningún ambiente. Qué hacer con los hallazgos de Gitleaks en el historial (baseline o excepción documentada) se decide en S2-16.
   - Si alguien cambia `DB_PASSWORD`, tiene que recrear la base con `docker compose down -v`, porque Postgres guarda la contraseña la primera vez que crea el volumen.
 - **Pendientes:**
-  - En AWS, los secretos se inyectan con el bloque `secrets` de la task definition (S3-03). Ojo: `ADMIN_USERNAME` también hay que pasarlo, y `DB_HOST`/`DB_USER` tienen que apuntar a RDS, porque sus valores por defecto son los de compose.
-  - Documentar en el README cómo armar el `.env` (S2-20).
+  - ~~En AWS, los secretos se inyectan con el bloque `secrets` de la task definition (S3-03). Ojo: `ADMIN_USERNAME` también hay que pasarlo, y `DB_HOST`/`DB_USER` tienen que apuntar a RDS, porque sus valores por defecto son los de compose.~~ Hecho en #126, #141 y #144.
+  - ~~Documentar en el README cómo armar el `.env` (S2-20).~~ Hecho en #124.
 
 ## Uso de IA
 

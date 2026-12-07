@@ -77,10 +77,12 @@
   - **Los gráficos de ECS quedan vacíos para un servicio sin tareas:** Container Insights no publica nada en ese caso. Para eso están las alarmas `sin-tareas` (sin datos = alarma).
 - **Qué haría cambiar esta decisión:** necesitar ver qué contenedor puntual se queda sin memoria (pasar a enhanced), tráfico real en prod (sumar porcentaje de errores y latencia por servicio), o pasar a otra solución de métricas (Prometheus y Grafana).
 - **Pendientes:**
-  - S4-19: sumar las métricas de `/metrics` (Prometheus) de catalog, orders y cart, revisando el límite de 50.
-  - Después del merge: abrir el dashboard (`terraform output dashboard_url` o CloudWatch → Dashboards → `tero-dev`), generar tráfico y guardar la captura en `docs/observabilidad/`.
+  - ~~Después del merge: abrir el dashboard (`terraform output dashboard_url` o CloudWatch → Dashboards → `tero-dev`), generar tráfico y guardar la captura en `docs/observabilidad/`.~~ Hecho: capturas 15–18 en la [sección 9 del README de observabilidad](../observabilidad/README.md#dashboard).
   - Si se agrega un servicio nuevo en `infra/services.tf`, sumarlo a `local.ecs_service_names` (alarmas y dashboard).
   - Después de la defensa (16/12): al volver `enable_container_insights` a `false` en `dev.tfvars` ([ADR-0035](ADR-0035-alarmas-de-cloudwatch.md)), el dashboard de dev se borra solo.
+  
+- **Mejoras futuras (no se hicieron):**
+  - S4-19 (#96): recolectar las métricas de `/metrics` (Prometheus) de catalog, orders y cart. **No se hizo:** necesita un sidecar de ADOT en cada tarea de esos tres servicios y pasaba el límite de 50 métricas del dashboard (hoy usa 46). La letra se cumple con las métricas de infraestructura, y la latencia y los errores por servicio se pueden sacar de los logs (`status` y `duration_ms`, [ADR-0023](ADR-0023-formato-comun-de-logs.md)). Queda como deuda O en [`docs/observaciones-auditor.md`](../observaciones-auditor.md).
 
 ## Uso de IA
 
