@@ -88,11 +88,7 @@ Lo secreto va en **Secrets**, que GitHub oculta en los logs. Lo que no es secret
 
 ## Pendientes
 
-- Ninguno.
-
-## Mejoras futuras (no se hicieron)
-
-- Ensayar la rotación de las claves (S4-17). Los pasos para rotarlas sin cortar el CI están descritos en este ADR, pero no se ensayaron. Figura como deuda F en `docs/observaciones-auditor.md`.
+- ~~Ensayar la rotación de las claves (S4-17).~~ Hecho el 2026-12-07 por @Mariocgf: se rotaron las claves de `tero-ci` siguiendo el punto 5 de la Decisión (clave nueva, los dos secrets actualizados, verificación con el pipeline y baja de la clave vieja). El pipeline del PR #171 corrió con las claves nuevas y todo siguió funcionando.
 
 ## Referencias
 
