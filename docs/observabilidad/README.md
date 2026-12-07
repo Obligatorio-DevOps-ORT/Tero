@@ -1,6 +1,6 @@
 # Observabilidad: métricas y logs de los servicios
 
-> Este documento tiene dos partes: las **métricas** con Container Insights (S4-05, secciones 1 a 5) y los **logs centralizados** en CloudWatch Logs (S3-12 y S3-13, secciones 6 a 8, más abajo en [Logs centralizados](#logs-centralizados)).
+> Este documento tiene tres partes: las **métricas** con Container Insights (S4-05, secciones 1 a 5), los **logs centralizados** en CloudWatch Logs (S3-12 y S3-13, secciones 6 a 8, más abajo en [Logs centralizados](#logs-centralizados)) y el **dashboard** de CloudWatch (S4-06, sección 9, en [Dashboard](#dashboard)).
 
 Evidencia de la tarea **S4-05** (issue [#57](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/57)): recolectar métricas de CPU, memoria y red de los 6 microservicios desplegados en ECS. Cubre la sección 8 de la letra ("Recolectar métricas de infraestructura (CPU, memoria, red)") y la observación 6 del auditor (métricas sin recolectar).
 
@@ -105,8 +105,8 @@ Vista **Performance monitoring → Services** del cluster `tero-dev`, última ho
 
 - **Container Insights con observabilidad mejorada (enhanced):** agrega métricas por tarea y por contenedor. Como publica muchas más métricas, cuesta más créditos, y la letra se cumple con métricas por servicio. Por eso la consola muestra "Metrics cannot be displayed" en los cuadros de Tasks y Containers.
 - **Container Health en 0:** las task definitions no tienen health check dentro del contenedor (catalog y orders usan imágenes distroless, sin shell ni `curl`). La salud se controla con el health check del ALB (ui y admin) y con las alarmas `sin-tareas` (los 6 servicios).
-- **Métricas de aplicación (`/metrics` de Prometheus en cart, orders y catalog):** las cubre la tarea S4-19; Container Insights no las recolecta.
-- **Dashboard propio:** lo crea la tarea S4-06 (issue [#58](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/58)) con Terraform, a partir de estas métricas: módulo `infra/modules/dashboard` y [ADR-0037](../adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md).
+- **Métricas de aplicación (`/metrics` de Prometheus en cart, orders y catalog):** no se recolectan. La tarea S4-19 no se hizo y quedó como deuda O en [`docs/observaciones-auditor.md`](../observaciones-auditor.md); el motivo está en el [ADR-0037](../adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md). Container Insights no las lee.
+- **Dashboard propio:** ya no queda afuera. Lo creó la tarea S4-06 (issue [#58](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/58)) con Terraform, a partir de estas métricas: módulo `infra/modules/dashboard` y [ADR-0037](../adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md). Las capturas con tráfico están en la [sección 9](#dashboard).
 
 ## Logs centralizados
 
@@ -190,3 +190,42 @@ Cantidad de requests y tiempo de respuesta (promedio y p95) por servicio:
 filter msg = "request"
 | stats count(*) as requests, avg(duration_ms) as promedio_ms, pct(duration_ms, 95) as p95_ms by service
 ```
+
+## Dashboard
+
+Evidencia de la tarea **S4-06** (issue [#58](https://github.com/Obligatorio-DevOps-ORT/Tero/issues/58)): un dashboard de CloudWatch creado con Terraform (módulo `infra/modules/dashboard`, [ADR-0037](../adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md)). Cubre la sección 8 de la letra ("Configurar al menos 1 dashboard con métricas relevantes para la operación del sistema").
+
+- **Ambiente:** dev (dashboard `tero-dev`, región `us-east-2`). Prod tiene el mismo dashboard (`tero-prod`); test no, porque no tiene Container Insights ([ADR-0038](../adr/ADR-0038-ambientes-test-y-prod.md)).
+- **Cómo se abre:** CloudWatch → Dashboards → `tero-dev`, o el link de `terraform output dashboard_url`.
+- **Fecha de la captura:** 06/12/2026 a las 21:45 (hora de Uruguay, UTC-03:00), rango de la última hora. Entre las 21:33 y las 21:37 se hicieron compras completas en la tienda de dev.
+
+### 9. El dashboard `tero-dev` con tráfico
+
+![Estado de las alarmas, tareas corriendo y errores 5xx](15-dashboard-alarmas-tareas-5xx.png)
+
+- **Estado de las alarmas:** las 7 alarmas de dev en OK.
+- **Tareas corriendo por servicio:** los 6 servicios con 1 tarea, salvo orders, que bajó a 0 cerca de las 21:02. **Causa: una interrupción de Fargate Spot.** AWS reclamó la capacidad y ECS lanzó una tarea nueva por su cuenta: arrancó a las 21:03:04 y el service quedó estable a las 21:03:51. La tarea vieja figura detenida con `stopCode` `SpotInterruption` ("Your Spot Task was interrupted."). Es el riesgo aceptado en el [ADR-0017](../adr/ADR-0017-capacity-providers.md): en dev y test todas las tareas corren en Spot; en prod siempre queda 1 tarea on-demand. La alarma `orders-sin-tareas` no se disparó porque el corte duró alrededor de un minuto y la alarma necesita varios períodos seguidos sin tareas (ver "Lo que aprendimos" en [`alarma-disparada.md`](alarma-disparada.md)). Cómo se investigó, en CloudShell:
+
+  ```bash
+  aws ecs describe-services --cluster tero-dev --services orders \
+    --query "services[0].events[0:8].[createdAt,message]" --output table
+  aws ecs list-tasks --cluster tero-dev --service-name orders --desired-status STOPPED
+  aws ecs describe-tasks --cluster tero-dev --tasks <ARN completo de la tarea detenida> \
+    --query "tasks[0].[stoppedAt,stopCode,stoppedReason]" --output table
+  ```
+
+- **Errores 5xx:** 0 en toda la hora, lejos del umbral de la alarma `alb-5xx` (5).
+
+![CPU y memoria por servicio](16-dashboard-cpu-memoria.png)
+
+- **CPU:** por debajo del 5 % de lo reservado en los 6 servicios, también durante las compras.
+- **Memoria:** estable, entre el 10 % y el 18 % de lo reservado. Coincide con la sección 5: el tamaño mínimo de Fargate alcanza de sobra en dev.
+
+![Requests por minuto y tiempo de respuesta p95 del ALB](17-dashboard-requests-p95.png)
+
+- **Requests por minuto:** el pico de 67 a las 21:35 son las compras de prueba; los picos chicos de las 21:00 y las 21:20 son tráfico suelto.
+- **Tiempo de respuesta p95:** con las compras sube hasta unos 0,06 s (el 95 % de las respuestas tardó menos de 60 ms). Los minutos sin requests no tienen valor, por eso el gráfico tiene huecos y puntos sueltos.
+
+![Red de entrada y de salida por servicio](18-dashboard-red.png)
+
+- **Red:** entre las 21:33 y las 21:37 suben los 6 servicios. ui es el que más sube porque es la entrada de todos los pedidos; el resto sube porque cada compra pasa por catalog, cart, checkout y orders.
