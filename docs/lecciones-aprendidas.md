@@ -41,10 +41,6 @@ Cada integrante cuenta lo que aprendió en su área y al final están las leccio
 
 ## 2. Mario — Infraestructura
 
-> **Pendiente de completar por Mario.** Usar el mismo formato que la sección 1 (Qué pasó / Qué aprendí / Qué haría distinto), con 3 lecciones y links a los PRs o issues.
-
-## 2. Mario — Infraestructura
-
 ### 2.1 El `terraform plan` no ve los límites de la cuenta
 
 - **Qué pasó:** en el primer despliegue de prod ([PR #154](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/154)) revisé el plan atributo por atributo y estaba todo bien. Pero el `apply` creó 55 recursos y falló en RDS por dos límites del plan gratuito de la cuenta: no acepta más de 1 día de backups (`FreeTierRestrictionError`, y prod pide 7) y permite como máximo 2 instancias de RDS, que ya ocupaban dev y test (`InstanceQuotaExceeded`). Tuvimos que pasar la cuenta al plan pago, con un límite de gasto de USD 100 y alertas, a tres días de la entrega.
