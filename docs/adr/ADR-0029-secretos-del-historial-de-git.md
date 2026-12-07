@@ -77,8 +77,11 @@ commits = ["56fd8cbb2705aaf5ffec832b8a5c692e68ef28e8"]
 
 ## Pendientes
 
-- Activar el *secret scanning* y la *push protection* de GitHub como capa extra (ya figura en el ADR-0022).
-- Registrar los 7 hallazgos y su resolución en el registro de hallazgos (S4-16).
+- ~~Registrar los 7 hallazgos y su resolución en el registro de hallazgos (S4-16).~~ Hecho en #137.
+
+## Mejoras futuras (no se hicieron)
+
+- Activar el *secret scanning* y la *push protection* de GitHub como capa extra (igual que en el [ADR-0022](ADR-0022-seguridad-del-pipeline.md)).
 
 ## Uso de IA
 

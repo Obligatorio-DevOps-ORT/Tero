@@ -110,10 +110,10 @@
   - pasar a `LabRole`: se reemplazan `module.ecs_iam.execution_role_arn` y `module.ecs_iam_admin.execution_role_arn` por el ARN de `LabRole`, sin tocar el módulo `ecs-service`.
 - **Pendientes:**
    - ~~**quién define la imagen**~~: resuelto en el [ADR-0034](ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md). El pipeline corre `terraform apply -var image_tag=<SHA>`, y todo `apply` manual tiene que pasar el tag;
-  - después del merge: `apply` de catalog en dev con el SHA del merge, y la verificación de logs del hito S3-10 (#44): Logs Insights, requests y captura;
-  - verificar en ese `apply` que un segundo `plan` no proponga reemplazar el service por la estrategia de capacity providers heredada;
-  - en S3-11: admin (Node) probablemente necesite el mismo ajuste de SSL que catalog; admin usa `module.ecs_iam_admin.execution_role_arn` y el resto `module.ecs_iam`; cart usa `discovery_name = "carts"`; ui y admin se enganchan a los target groups; `readonly_root_filesystem` se prueba en cada uno;
-  - cuando haya servicios corriendo en dev, decidir si el NAT pasa a `true` en `dev.tfvars` (ver [ADR-0032](ADR-0032-alb-con-ruteo-por-path.md)).
+    - ~~después del merge: `apply` de catalog en dev con el SHA del merge, y la verificación de logs del hito S3-10 (#44): Logs Insights, requests y captura;~~ Hecho (#44);
+  - ~~verificar en ese `apply` que un segundo `plan` no proponga reemplazar el service por la estrategia de capacity providers heredada;~~ Hecho: los `terraform plan` de los PRs posteriores no proponen reemplazar el service;
+  - ~~en S3-11: admin (Node) probablemente necesite el mismo ajuste de SSL que catalog; admin usa `module.ecs_iam_admin.execution_role_arn` y el resto `module.ecs_iam`; cart usa `discovery_name = "carts"`; ui y admin se enganchan a los target groups; `readonly_root_filesystem` se prueba en cada uno;~~ Hecho en #144 ([ADR-0036](ADR-0036-otros-cinco-servicios-en-ecs.md)). Probar `readonly_root_filesystem` en el resto quedó como mejora futura en ese ADR;
+  - ~~cuando haya servicios corriendo en dev, decidir si el NAT pasa a `true` en `dev.tfvars` (ver [ADR-0032](ADR-0032-alb-con-ruteo-por-path.md)).~~ Hecho en #142.
 
 ## Uso de IA
 

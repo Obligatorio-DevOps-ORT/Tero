@@ -16,6 +16,7 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 | [ADR-0002](ADR-0002-kanban-en-github-projects.md) | Kanban con límites WIP en GitHub Projects | Aceptada |
 | [ADR-0003](ADR-0003-github-flow-y-proteccion-de-main.md) | GitHub Flow, PRs con revisión y protección de `main` | Aceptada |
 | [ADR-0004](ADR-0004-repositorio-publico-en-organizacion-propia.md) | Repositorio público en una organización propia | Aceptada |
+| [ADR-0042](ADR-0042-herramientas-elegidas.md) | Herramientas elegidas para el repositorio, el pipeline, la seguridad y las pruebas (resumen por categoría del Plan de Trabajo) | Aceptada |
 
 ### Infraestructura (Terraform y AWS)
 
@@ -66,15 +67,16 @@ Un ADR con estado **"Aceptada, con un punto pendiente"** tiene la decisión prin
 
 ### Decisiones pendientes (se documentan cuando se tomen)
 
-**Puntos pendientes dentro de ADRs ya aceptados:**
-
-- Acceso del equipo a la consola de AWS (ADR-0014).
+**Puntos pendientes dentro de ADRs ya aceptados:** ninguno al 06/12 (el acceso del equipo a la consola de AWS, ADR-0014, se resolvió el 04/12).
 
 **Se pueden decidir más adelante:**
 
 - Acceso al admin: restricción por IP o API Gateway (ADR-0011).
 - Permisos del admin sobre las tres bases (mínimo privilegio).
 - Imágenes base fijadas por digest y cómo se actualizan (ver [ADR-0020](ADR-0020-imagenes-multi-stage-minimas-no-root.md)).
+- Métricas de aplicación de `/metrics` (Prometheus) con un sidecar de ADOT (ver [ADR-0037](ADR-0037-metricas-y-dashboard-de-cloudwatch.md)).
+
+No escribimos ADRs para estas cuatro: quedan como decisiones abiertas y figuran como deudas Q (acceso al admin), E (permisos), H (digest) y O (métricas) en [`docs/observaciones-auditor.md`](../observaciones-auditor.md).
 
 ## Cómo agregar un ADR
 

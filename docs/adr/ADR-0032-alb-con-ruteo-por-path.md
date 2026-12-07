@@ -62,9 +62,10 @@
   - conseguir un dominio: listener 443 con certificado de ACM, redirección del 80 al 443 y, si conviene, ruteo por host para admin;
   - que ui empiece a usar `/auth` o `/admin`: pasar admin a otro puerto o a otro host.
 - **Pendientes:**
-  - en S3-11, ui y admin usan `alb_target_group_arns["ui"]` y `["admin"]` en su bloque `load_balancer`;
-  - si queda tiempo después de S3-11, activar los access logs del ALB en un bucket S3 y sacar el `nosemgrep` del `aws_lb`;
-  - cuando haya servicios corriendo en dev, poner `enable_nat_gateway = true` en `dev.tfvars`. Si no, un `apply` sin el flag destruye el NAT y las tasks nuevas no pueden bajar la imagen ni leer los secretos.
+  - ~~en S3-11, ui y admin usan `alb_target_group_arns["ui"]` y `["admin"]` en su bloque `load_balancer`;~~ Hecho en #144.
+  - ~~cuando haya servicios corriendo en dev, poner `enable_nat_gateway = true` en `dev.tfvars`. Si no, un `apply` sin el flag destruye el NAT y las tasks nuevas no pueden bajar la imagen ni leer los secretos.~~ Hecho en #142.
+- **Mejoras futuras (no se hicieron):**
+  - activar los access logs del ALB en un bucket S3 y sacar el `nosemgrep` del `aws_lb`.
 
 ## Uso de IA
 

@@ -70,7 +70,7 @@
   - **este cambio no se prueba en el PR:** los despliegues solo corren en `main`. La primera prueba real es el run del merge de este PR.
 - **Qué haría cambiar esta decisión:** que los runs esperando aprobación molesten más de lo que protegen (se pasaría a promover a prod con `workflow_dispatch` desde el último SHA que pasó test), o que un test de prod sin datos falsos sea posible (un cliente de prueba que se borre solo).
 - **Pendientes:**
-  - verificar el primer run completo después del merge: dev y test con Newman en verde, y la aprobación y la prueba de humo en prod;
+  - ~~verificar el primer run completo después del merge: dev y test con Newman en verde, y la aprobación y la prueba de humo en prod;~~ Hecho en el run CI #177; evidencia en [`docs/promocion/`](../promocion/) (#161);
   - mientras prod hiberna (07/12 a 15/12), rechazar las promociones a prod que queden esperando.
 
 ## Uso de IA
