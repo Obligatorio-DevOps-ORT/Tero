@@ -35,9 +35,10 @@ Una de las observaciones del auditor es que "nadie sabe qué versión está corr
   - Cada merge publica las 6 imágenes aunque cambie un solo servicio. Esto consume la retención de ECR más rápido (ver [ADR-0013](ADR-0013-configuracion-repositorios-ecr.md)).
   - Con tags inmutables, si un run falla a mitad de camino y se re-ejecuta, la imagen reconstruida tiene otro digest y ECR rechaza el push del mismo tag en los servicios que ya se habían publicado. Hay que tenerlo en cuenta al diagnosticar el pipeline.
 - **Pendientes:**
-  - Agregar `needs: gitleaks` al job de build para no publicar si Gitleaks falla en `main` (sugerido en el #103).
-  - Trivy en modo imagen antes de publicar (S3-06).
-  - Verificar la primera ejecución en `main` y que estén las 6 imágenes en ECR con el SHA.
+  - ~~Trivy en modo imagen antes de publicar (S3-06).~~ Hecho en #125.
+  - ~~Verificar la primera ejecución en `main` y que estén las 6 imágenes en ECR con el SHA.~~ Hecho: las 6 imágenes se publican y se despliegan con el SHA desde el #142.
+- **Mejoras futuras (no se hicieron):**
+  - Agregar `needs: gitleaks` al job de build para no publicar si Gitleaks falla en `main` (sugerido en el #103). Está mitigado: el despliegue (`deploy-dev`) sí depende de Gitleaks (`needs: [gitleaks, semgrep, sonarqube, trivy, build, terraform]`), así que si Gitleaks falla no se despliega nada, aunque la imagen quede publicada en ECR.
 
 ## Uso de IA
 

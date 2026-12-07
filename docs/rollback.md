@@ -41,7 +41,7 @@ Los pasos detallados, y cómo recuperar el cambio más adelante (revirtiendo el 
 
 ## Límites
 
-- **Hasta 10 merges atrás:** ECR conserva las 10 últimas imágenes de cada servicio ([ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md)). Cuentan todos los merges, también los de documentación. Hasta el 06/12 cada merge subía 3 artefactos por servicio (la imagen, un índice y una attestation de provenance), así que la ventana real era de 3 o 4 merges; desde ese día el build usa `--provenance=false` y cada merge sube 1 sola imagen. Las versiones anteriores al cambio siguen ocupando 3 lugares hasta que expiran. Para ver qué hay:
+- **Hasta 9 merges atrás:** ECR conserva las 10 últimas imágenes de cada servicio: la que corre y las de los 9 merges anteriores ([ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md)). Cuentan todos los merges, también los de documentación. Hasta el 06/12 cada merge subía 3 artefactos por servicio (la imagen, un índice y una attestation de provenance), así que la ventana real era de 3 o 4 merges; desde ese día el build usa `--provenance=false` y cada merge sube 1 sola imagen. Las versiones anteriores al cambio siguen ocupando 3 lugares hasta que expiran. Para ver qué hay:
 
   ```bash
   aws ecr describe-images --repository-name tero-catalog \

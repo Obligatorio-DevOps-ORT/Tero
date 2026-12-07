@@ -300,6 +300,27 @@ En dev, avisando antes al equipo para que nadie mergee mientras tanto:
 
 Para probar solo que el aviso llega, sin cortar nada, ver "Cómo probar una alarma sin romper nada" en el [procedimiento de respuesta](../procedimientos-alarmas.md).
 
+## Prueba de los avisos de test y prod (06/12)
+
+La prueba de arriba se hizo en dev. Para confirmar que la Lambda de test y la de prod también avisan, es decir, que los secretos `tero-test/discord-webhook` y `tero-prod/discord-webhook` están cargados ([ADR-0040](../adr/ADR-0040-lambda-de-alertas-con-terraform.md)), el 06/12 a las 22:20 se forzó el estado de la alarma `alb-5xx` de cada ambiente desde CloudShell, sin cortar ningún servicio (ver "Cómo probar una alarma sin romper nada" en el [procedimiento de respuesta](../procedimientos-alarmas.md)):
+
+```bash
+aws cloudwatch set-alarm-state --alarm-name tero-test-alb-5xx \
+  --state-value ALARM --state-reason "Prueba manual del webhook de test (S5-04)"
+
+aws cloudwatch set-alarm-state --alarm-name tero-prod-alb-5xx \
+  --state-value ALARM --state-reason "Prueba manual del webhook de prod (S5-04)"
+```
+
+Llegaron los dos avisos rojos, con el motivo de la prueba y el ambiente correcto. Al evaluar la métrica real (0 errores 5xx), CloudWatch devolvió cada alarma a OK y llegaron los verdes: el de test a las 22:20 y el de prod a las 22:22.
+
+| Ambiente | Aviso rojo | Aviso verde |
+|---|---|---|
+| test | ![Aviso rojo de tero-test-alb-5xx](19-discord-test-alb-5xx-alarm.png) | ![Aviso verde de tero-test-alb-5xx](20-discord-test-alb-5xx-ok.png) |
+| prod | ![Aviso rojo de tero-prod-alb-5xx](21-discord-prod-alb-5xx-alarm.png) | ![Aviso verde de tero-prod-alb-5xx](22-discord-prod-alb-5xx-ok.png) |
+
+Con esto, la cadena alarma → SNS → Lambda → secreto → Discord está probada en los tres ambientes.
+
 ## Uso de IA
 
 La elección entre la caída real y el estado forzado, los comandos de diagnóstico, la lectura de las métricas y la redacción de este documento se hicieron con apoyo de Claude (Anthropic). @RominaRamon10 decidió la prueba, la corrió en dev desde CloudShell, interpretó los resultados y sacó las capturas.

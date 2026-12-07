@@ -92,8 +92,8 @@ CloudWatch Alarm ──► SNS tero-<env>-alertas ──► Lambda tero-<env>-al
   - **Costo:** USD 0,40 por mes por secreto y ambiente. Lambda, SNS y los logs de la Lambda entran en la capa gratuita con este volumen.
 - **Qué haría cambiar esta decisión:** que el código necesite dependencias (pasar a un zip construido en el CI), que el equipo cambie de destino (sumar otro suscriptor al tema) o que se pida un canal de respaldo (mail por SES o una cola de mensajes fallidos).
 - **Pendientes:**
-  - Confirmar en el plan del CI del PR y en el deploy después del merge que la Lambda no se actualiza: así se ve que el zip da el mismo hash en el CI que en WSL.
-  - Cargar `tero-test/discord-webhook` y `tero-prod/discord-webhook` cuando el pipeline promueva a esos ambientes (S4-03 y S4-04).
+  - ~~Confirmar en el plan del CI del PR y en el deploy después del merge que la Lambda no se actualiza: así se ve que el zip da el mismo hash en el CI que en WSL.~~ Confirmado el 06/12: en el `apply` de dev de los runs CI #205 (merge del #165) y CI #211 (merge del #166), y en el `terraform plan` de dev del PR #166, `module.alertas.aws_lambda_function.this` solo aparece en `Refreshing state` y nunca como `will be updated`. El plan del #166 propone 18 cambios, todos de ECS (`6 to add, 6 to change, 6 to destroy`), y ninguno de la Lambda.
+  - ~~Cargar `tero-test/discord-webhook` y `tero-prod/discord-webhook` cuando el pipeline promueva a esos ambientes (S4-03 y S4-04).~~ Confirmado el 06/12: con `set-alarm-state` sobre `tero-test-alb-5xx` y `tero-prod-alb-5xx` llegaron a Discord los avisos rojos y verdes con "Ambiente: test" y "Ambiente: prod" (capturas 19–22 en [`alarma-disparada.md`](../observabilidad/alarma-disparada.md#prueba-de-los-avisos-de-test-y-prod-0612)).
   - ~~S5-02: las capturas del mensaje rojo y del verde son la evidencia de una alarma disparada~~ Hecho: [`docs/observabilidad/alarma-disparada.md`](../observabilidad/alarma-disparada.md) (6 avisos, todos con `status 204`).
 
 ## Uso de IA

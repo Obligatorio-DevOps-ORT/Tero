@@ -64,9 +64,9 @@ Reglas:
   - Un mismo request aparece en ui (con el prefijo `/api`) y en el servicio que lo atiende.
 - **Qué haría cambiar esta decisión:** si hiciera falta correlacionar un request entre servicios (un *trace id* o *request id*), conviene pasar a OpenTelemetry o a librerías que lo soporten, en lugar de seguir agregando código propio.
 - **Pendientes:**
-  - Enviar los logs a CloudWatch Logs (S3-12).
-  - `GIN_MODE=release` en las task definitions de catalog y orders; si no, Gin escribe líneas `[GIN-debug]` en texto (S3-04).
-  - Bug de la app encontrado al probar: si la base de datos no responde, admin no devuelve un 500, sino que el proceso entero se cae (los handlers `async` no tienen `try/catch` y Express 4 no los atrapa). Ahora queda registrado en JSON (`promesa rechazada sin manejar`), pero hay que corregirlo en una tarea aparte.
+  - ~~Enviar los logs a CloudWatch Logs (S3-12).~~ Hecho en #121.
+  - ~~`GIN_MODE=release` en las task definitions de catalog y orders; si no, Gin escribe líneas `[GIN-debug]` en texto (S3-04).~~ Hecho en #141.
+  - ~~Bug de la app encontrado al probar: si la base de datos no responde, admin no devuelve un 500, sino que el proceso entero se cae (los handlers `async` no tienen `try/catch` y Express 4 no los atrapa). Ahora queda registrado en JSON (`promesa rechazada sin manejar`), pero hay que corregirlo en una tarea aparte.~~ Corregido en S4-20 (#163).
 
 ## Uso de IA
 

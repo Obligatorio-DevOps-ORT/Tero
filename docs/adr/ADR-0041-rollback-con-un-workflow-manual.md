@@ -39,7 +39,7 @@
 
 | Opción | A favor | En contra |
 | --- | --- | --- |
-| **Workflow manual + revert con PR (elegida)** | Unos 5 minutos en dev, sin credenciales en ninguna PC; queda registrado quién lo pidió, con qué SHA y, en prod, quién aprobó. Mismas verificaciones que un despliegue normal | `main` y lo que corre quedan distintos hasta el revert. Solo vuelve hasta 10 merges atrás. No sirve para cambios de infraestructura |
+| **Workflow manual + revert con PR (elegida)** | Unos 5 minutos en dev, sin credenciales en ninguna PC; queda registrado quién lo pidió, con qué SHA y, en prod, quién aprobó. Mismas verificaciones que un despliegue normal | `main` y lo que corre quedan distintos hasta el revert. Solo vuelve hasta 9 merges atrás. No sirve para cambios de infraestructura |
 | Solo revert con PR | `main` siempre igual a lo que corre; sirve también para infraestructura | Más de 30 minutos y necesita a otro integrante para revisar, con el error en producción mientras tanto |
 | `terraform apply` con un SHA anterior desde una PC | Rápido | Credenciales de AWS en la PC; sin registro ni verificación; quien no tiene credenciales no puede hacerlo |
 | Volver a correr el despliegue de un run viejo (*Re-run jobs*) | Ya existe, sin código nuevo | Re-ejecuta también los jobs que dependen de él, y aplica el Terraform de ese commit viejo |
@@ -52,10 +52,10 @@
   - el rollback pasa por las mismas verificaciones que un despliegue, así que se sabe que la versión anterior quedó corriendo y funciona;
   - en prod sigue haciendo falta la aprobación de otro integrante.
 - **Lo que aceptamos:**
-  - **solo vuelve hasta 10 merges atrás**, por la retención de ECR. Cuentan todos los merges, también los de documentación: cada uno publica las 6 imágenes. Al aplicar la retención, @Mariocgf encontró que cada push subía 3 artefactos (índice, imagen y attestation de provenance de BuildKit) y que la regla de ECR los cuenta a todos: con 10, la ventana real era de 3 o 4 merges. Desde el 06/12, el build del CI usa `--provenance=false` y cada merge sube 1 sola imagen por servicio. Las versiones con tag `v*` (como `v1.0.0`) quedan fuera de ese límite: una regla de la lifecycle policy las conserva siempre ([ADR-0013](ADR-0013-configuracion-repositorios-ecr.md));
+  - **solo vuelve hasta 9 merges atrás**, por la retención de ECR (10 imágenes: la que corre y las 9 anteriores). Cuentan todos los merges, también los de documentación: cada uno publica las 6 imágenes. Al aplicar la retención, @Mariocgf encontró que cada push subía 3 artefactos (índice, imagen y attestation de provenance de BuildKit) y que la regla de ECR los cuenta a todos: con 10, la ventana real era de 3 o 4 merges. Desde el 06/12, el build del CI usa `--provenance=false` y cada merge sube 1 sola imagen por servicio. Las versiones con tag `v*` (como `v1.0.0`) quedan fuera de ese límite: una regla de la lifecycle policy las conserva siempre ([ADR-0013](ADR-0013-configuracion-repositorios-ecr.md));
   - **no revierte cambios de base de datos:** si una versión nueva cambió el esquema o los datos, volver a la imagen anterior no los deshace. Hasta hoy ninguna versión migra esquemas: las bases las crea `init-db` una sola vez ([ADR-0038](ADR-0038-ambientes-test-y-prod.md));
   - **`main` y lo que corre quedan distintos** hasta el revert o el arreglo: el rollback es una parada de emergencia, no la solución.
-- **Qué haría cambiar esta decisión:** que las versiones empiecen a migrar el esquema de las bases (haría falta una migración de vuelta junto con el rollback), o que se necesite volver más de 10 merges atrás (subir la retención de ECR).
+- **Qué haría cambiar esta decisión:** que las versiones empiecen a migrar el esquema de las bases (haría falta una migración de vuelta junto con el rollback), o que se necesite volver más de 9 merges atrás (subir la retención de ECR).
 - **Pendientes:**
   - ~~probar el rollback en dev y documentarlo con capturas en [`docs/rollback.md`](../rollback.md)~~ Hecho el 06/12/2026: `v1.0.0` → versión del #161 → `v1.0.0`, con los 6 services verificados y Newman 7/7 en los dos runs ([`docs/rollback.md`](../rollback.md#prueba));
   - ~~subir la retención de ECR a 10 imágenes, si Infra lo aplica en `infra/global`~~ Hecho: 10 imágenes en `infra/global` (ver el [ADR-0013](ADR-0013-configuracion-repositorios-ecr.md)).

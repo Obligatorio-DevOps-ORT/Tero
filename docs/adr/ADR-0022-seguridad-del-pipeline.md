@@ -126,10 +126,13 @@ Los SHA se tomaron de los releases oficiales de cada action (`git ls-remote --ta
 
 ## Pendientes
 
-- Agregar `needs: gitleaks` al job de build, para no publicar imágenes si Gitleaks falla en `main` (sugerido en el #103; también figura en [ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)).
+- ~~SCA con Trivy en modo filesystem (S2-08) y escaneo de imágenes con Trivy (S3-06) van en su propio ADR, junto con la interpretación de "sin parche disponible" que se consultó al docente.~~ Hecho: [ADR-0025](ADR-0025-trivy-dependencias-e-imagenes.md).
+
+## Mejoras futuras (no se hicieron)
+
+- Agregar `needs: gitleaks` al job de build, para no publicar imágenes si Gitleaks falla en `main` (sugerido en el #103; también figura en [ADR-0019](ADR-0019-imagenes-etiquetadas-con-sha.md)). Está mitigado: el despliegue (`deploy-dev`) sí depende de Gitleaks, así que si falla no se despliega nada, aunque la imagen quede publicada en ECR.
 - Sumar Dependabot (ecosistema `github-actions`) para que las actions fijadas se actualicen con PRs revisables.
 - Activar el *secret scanning* y la *push protection* de GitHub como capa extra: son gratis en repos públicos y frenan el push antes de que llegue al pipeline.
-- SCA con Trivy en modo filesystem (S2-08) y escaneo de imágenes con Trivy (S3-06) van en su propio ADR, junto con la interpretación de "sin parche disponible" que se consultó al docente.
 
 ## Uso de IA
 

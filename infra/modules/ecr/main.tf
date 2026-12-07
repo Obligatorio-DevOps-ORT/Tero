@@ -40,7 +40,8 @@ resource "aws_ecr_lifecycle_policy" "this" {
         }
       },
       {
-        # La regla con tagStatus "any" tiene que ser la de prioridad mas alta (la ultima que se evalua)
+        # La regla con tagStatus "any" tiene que tener el rulePriority mas alto, que es la prioridad mas baja
+        # (la ultima que se evalua)
         rulePriority = 2
         description  = "Guardar solo las ultimas ${var.image_retention_count} imagenes"
         selection = {
