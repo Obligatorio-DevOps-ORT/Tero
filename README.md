@@ -55,6 +55,7 @@ Este README explica cómo correr Tero en local y cómo desplegarlo y operarlo en
 |---|---|---|
 | 1 | Tablero Kanban (capturas de inicio, mitad y cierre) | [`docs/tablero/`](docs/tablero/README.md) |
 | 2 y 9.2 | Pipeline de CI/CD con las etapas de seguridad | [`docs/pipeline.md`](docs/pipeline.md) |
+| 9.2 | Arquitectura general del sistema en AWS | [`docs/arquitectura.md`](docs/arquitectura.md) |
 | 2 | Evidencia de la primera promoción de dev a test y prod | [`docs/promocion/`](docs/promocion/README.md) |
 | 2 | Volver a una versión anterior (rollback) | [`docs/rollback.md`](docs/rollback.md) |
 | 3 | Imágenes de contenedor y despliegue en ECS | [4. Despliegue en AWS](#4-despliegue-en-aws) y [7.2 Notas de build](#72-notas-de-build) de este README |
@@ -828,6 +829,7 @@ Tero/
 │   ├── pr-con-revision/        # Evidencia de PRs con revisión real (#102 y #126)
 │   ├── observabilidad/         # Evidencia de métricas (Container Insights), dashboard y logs centralizados
 │   ├── promocion/              # Evidencia de la primera promoción de dev a test y prod
+│   ├── arquitectura.md               # Diagramas de la arquitectura general en AWS y de las llamadas entre servicios
 │   ├── estrategia-de-ramas.md        # Diagrama de la estrategia de ramas (GitHub Flow) y reglas de los PRs
 │   ├── informe-analisis-estatico.md  # Resultados del análisis estático y recomendaciones
 │   ├── observaciones-auditor.md      # Cómo se resolvió cada observación del auditor
