@@ -85,8 +85,6 @@ Cada integrante cuenta lo que aprendió en su área y al final están las leccio
 
 ## 4. Lecciones del equipo
 
-> **Para confirmar entre los tres** antes del merge: agregar, sacar o corregir lo que haga falta.
-
 ### 4.1 Coordinar por WhatsApp es rápido, pero no deja rastro
 
 - **Qué pasó:** al final no hicimos reuniones semanales: nos coordinamos por WhatsApp cada vez que hizo falta. Fue rápido para destrabar dependencias, pero varias decisiones hubo que pasarlas a mano a GitHub después, como las respuestas de Mario en la revisión del [PR #102](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/102) y los ADRs de Infra que se unificaron en el [PR #118](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/118).
