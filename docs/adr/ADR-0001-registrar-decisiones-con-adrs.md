@@ -30,7 +30,7 @@ Todos se nombran igual: `ADR-` + un número correlativo de 4 cifras + un nombre 
 
 - **Lo bueno:** la documentación vive al lado del código y se versiona con él; el PR de cada ADR deja evidencia de que la decisión se discutió (suma a "Estrategias de ramificación" y "Gestión de proyecto"); sirve como guion para el simulacro "Explicar" (S5-08).
 - **Lo que aceptamos:** escribir un ADR lleva tiempo. Para no frenar el trabajo, una decisión puede implementarse primero y documentarse después (como pasó con las de Infra), pero antes de la entrega.
-- **Pendientes:** sumar `docs/` a la "Estructura del repositorio" del README (S2-20).
+- **Pendientes:** ~~sumar `docs/` a la "Estructura del repositorio" del README (S2-20).~~ Hecho en #124.
 
 ## Uso de IA
 

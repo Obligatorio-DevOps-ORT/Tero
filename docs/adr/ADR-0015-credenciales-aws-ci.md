@@ -88,7 +88,11 @@ Lo secreto va en **Secrets**, que GitHub oculta en los logs. Lo que no es secret
 
 ## Pendientes
 
-- Ensayar la rotación de las claves (S4-17).
+- Ninguno.
+
+## Mejoras futuras (no se hicieron)
+
+- Ensayar la rotación de las claves (S4-17). Los pasos para rotarlas sin cortar el CI están descritos en este ADR, pero no se ensayaron. Figura como deuda F en `docs/observaciones-auditor.md`.
 
 ## Referencias
 

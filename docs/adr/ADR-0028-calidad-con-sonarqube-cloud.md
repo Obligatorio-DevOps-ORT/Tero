@@ -107,9 +107,12 @@ El primer análisis de `main` encontró **44 issues**:
 
 ## Pendientes
 
-- Después del merge del #127: sumar "Calidad de código (SonarQube Cloud)" a los checks obligatorios del ruleset.
-- Informe de análisis estático (S4-15) y registro de hallazgos (S4-16), con la deuda de accesibilidad y su recomendación.
-- Evaluar reemplazar el token personal por uno de la organización.
+- ~~Después del merge del #127: sumar "Calidad de código (SonarQube Cloud)" a los checks obligatorios del ruleset.~~ Hecho: es uno de los checks obligatorios de `proteccion-main`.
+- ~~Informe de análisis estático (S4-15) y registro de hallazgos (S4-16), con la deuda de accesibilidad y su recomendación.~~ Hecho en #138 ([`docs/informe-analisis-estatico.md`](../informe-analisis-estatico.md)) y #137 ([`docs/registro-de-hallazgos.md`](../registro-de-hallazgos.md)).
+
+## Mejoras futuras (no se hicieron)
+
+- Reemplazar el token personal de SonarQube por uno de la organización.
 
 ## Uso de IA
 

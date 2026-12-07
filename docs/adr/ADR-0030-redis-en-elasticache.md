@@ -58,9 +58,9 @@
   - necesidad de alta disponibilidad: subir `num_cache_clusters` a 2 y activar failover y Multi-AZ;
   - exigir autenticación: agregar `auth_token_wo`, que no queda en el state, y pasar la URL de checkout a Secrets Manager.
 - **Pendientes:**
-  - En S3-11, checkout necesita `RETAIL_CHECKOUT_PERSISTENCE_PROVIDER=redis` y `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL` con el valor del output `redis_url`.
-  - Antes de desplegar checkout en dev (S3-11), poner `enable_redis = true` en `dev.tfvars`. Un `apply` sin ese valor, o el `apply` desde el pipeline (S3-19), destruye Redis.
-  - Test queda sin Redis hasta que se levante el ambiente: en S4-01, poner `enable_redis = true` en `test.tfvars`.
+  - ~~En S3-11, checkout necesita `RETAIL_CHECKOUT_PERSISTENCE_PROVIDER=redis` y `RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL` con el valor del output `redis_url`.~~ Hecho en #144.
+  - ~~Antes de desplegar checkout en dev (S3-11), poner `enable_redis = true` en `dev.tfvars`. Un `apply` sin ese valor, o el `apply` desde el pipeline (S3-19), destruye Redis.~~ Hecho en #142.
+  - ~~Test queda sin Redis hasta que se levante el ambiente: en S4-01, poner `enable_redis = true` en `test.tfvars`.~~ Hecho en #154.
 
 ## Uso de IA
 
