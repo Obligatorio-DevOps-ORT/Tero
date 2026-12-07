@@ -68,6 +68,7 @@ Este README explica cómo correr Tero en local y cómo desplegarlo y operarlo en
 | 8 | Métricas, dashboard y logs centralizados | [`docs/observabilidad/`](docs/observabilidad/README.md) |
 | 8 | Alarmas y procedimiento de respuesta | [`docs/procedimientos-alarmas.md`](docs/procedimientos-alarmas.md) |
 | 9.1 | Instrucciones de despliegue, variables de entorno y requisitos previos | Este README |
+| 9.2 | Lecciones aprendidas | [`docs/lecciones-aprendidas.md`](docs/lecciones-aprendidas.md) |
 | Todas | Cómo se resolvió cada observación del auditor | [`docs/observaciones-auditor.md`](docs/observaciones-auditor.md) |
 | Condiciones | Uso de inteligencia artificial: herramientas y para qué se usaron | [`docs/uso-de-ia.md`](docs/uso-de-ia.md) |
 
@@ -828,8 +829,10 @@ Tero/
 │   ├── pr-con-revision/        # Evidencia de PRs con revisión real (#102 y #126)
 │   ├── observabilidad/         # Evidencia de métricas (Container Insights), dashboard y logs centralizados
 │   ├── promocion/              # Evidencia de la primera promoción de dev a test y prod
+│   ├── rollback/               # Evidencia de la prueba del rollback (v1.0.0 → versión anterior → v1.0.0)
 │   ├── estrategia-de-ramas.md        # Diagrama de la estrategia de ramas (GitHub Flow) y reglas de los PRs
 │   ├── informe-analisis-estatico.md  # Resultados del análisis estático y recomendaciones
+│   ├── lecciones-aprendidas.md       # Lo que aprendió cada integrante y el equipo durante el obligatorio
 │   ├── observaciones-auditor.md      # Cómo se resolvió cada observación del auditor
 │   ├── pipeline.md                   # Diagrama del pipeline de CI/CD con las etapas de seguridad
 │   ├── procedimientos-alarmas.md     # Qué hacer cuando se dispara cada alarma, y cómo revertir un despliegue
