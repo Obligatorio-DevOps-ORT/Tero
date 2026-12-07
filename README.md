@@ -529,6 +529,8 @@ Para detener los servicios, ver [3.8 Detener los servicios](#38-detener-los-serv
 
 ## 6. Arquitectura de microservicios
 
+Esta es la arquitectura en local (docker compose). La de AWS está en [`docs/arquitectura.md`](docs/arquitectura.md).
+
 ```
           ┌──────────────────────────────────────────────────┐
           │               Usuario / Navegador                │
@@ -579,7 +581,7 @@ Para detener los servicios, ver [3.8 Detener los servicios](#38-detener-los-serv
 | Catalog    | PostgreSQL | TCP       | Base de datos `catalogdb`                |
 | Cart       | PostgreSQL | TCP       | Base de datos `cartdb`                   |
 | Orders     | PostgreSQL | TCP       | Base de datos `orders`                   |
-| Admin      | PostgreSQL | TCP       | Acceso directo a todas las bases         |
+| Admin      | PostgreSQL | TCP       | Acceso directo a `catalogdb` y `orders`  |
 
 ---
 

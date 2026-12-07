@@ -7,6 +7,8 @@ Toda la infraestructura está en Terraform, en la cuenta propia en `us-east-2` (
 - **`infra/global`:** lo compartido por los tres ambientes, que son los 6 repositorios de ECR ([ADR-0012](adr/ADR-0012-repositorios-ecr-compartidos.md)).
 - **`infra/`:** un ambiente completo. Se aplica tres veces, una por workspace (`dev`, `test` y `prod`), cada una con su `.tfvars` ([ADR-0006](adr/ADR-0006-workspaces-por-ambiente.md), [ADR-0009](adr/ADR-0009-tfvars-por-ambiente.md)). Los tres ambientes tienen **los mismos recursos**; lo que cambia está en la [tabla de diferencias](#diferencias-entre-ambientes).
 
+Lo único que no está en Terraform es el bucket S3 del state, cifrado y con bloqueo nativo: Terraform no puede guardar su estado en algo que todavía no creó, y la letra permite que esa sea la única pieza creada a mano ([ADR-0005](adr/ADR-0005-estado-remoto-s3.md)). Los cambios no se aplican a mano: **GitHub Actions** publica las imágenes en ECR y corre el `terraform apply` de dev, test y prod con la imagen del commit ([diagrama del pipeline](pipeline.md), [ADR-0034](adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md), [ADR-0039](adr/ADR-0039-promocion-a-test-y-prod.md)).
+
 Son dos diagramas: el primero muestra la red y los servicios de AWS de un ambiente; el segundo, qué servicio llama a cuál y dónde guarda sus datos.
 
 ## 1. Un ambiente en AWS
@@ -20,7 +22,7 @@ flowchart TB
         direction TB
 
         subgraph GLB["Root infra/global · compartido por los 3 ambientes"]
-            ECR[("ECR<br/>6 repositorios tero-*<br/>tag = SHA del commit")]
+            ECR[("ECR<br/>6 repositorios tero-*<br/>tag = SHA del commit<br/>y v* para las versiones")]
         end
 
         subgraph AMB["Root infra/ · un ambiente: dev, test o prod (workspace + .tfvars)"]
@@ -88,7 +90,7 @@ En azul, la red; en amarillo, el cómputo; en verde, los datos, las imágenes y 
 | **RDS** | Una instancia Postgres 16 para las tres bases, en las subredes privadas, cifrada y en una sola zona. La base `orders` la crea RDS; `catalogdb` y `cartdb`, la task `init-db` | [ADR-0026](adr/ADR-0026-postgres-en-rds.md) |
 | **Redis** | ElastiCache, un *replication group* de un nodo, cifrado en reposo y en tránsito. Solo lo usa `checkout` | [ADR-0030](adr/ADR-0030-redis-en-elasticache.md) |
 | **Secretos** | En Secrets Manager: la contraseña de RDS (la maneja RDS), las credenciales de admin y el webhook de Discord. Terraform crea el secreto sin el valor, así que el valor no queda en el state. ECS los inyecta como variables de entorno al arrancar la task; `admin` tiene su propio *execution role* porque es el único que lee el secreto de admin | [ADR-0027](adr/ADR-0027-credenciales-en-secrets-manager-fuera-del-state.md), [ADR-0033](adr/ADR-0033-servicios-ecs-con-service-connect.md) |
-| **ECR** | 6 repositorios compartidos por los tres ambientes, en el root `infra/global`: la misma imagen (tag = SHA) se promueve de dev a test y a prod | [ADR-0012](adr/ADR-0012-repositorios-ecr-compartidos.md), [ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md), [ADR-0039](adr/ADR-0039-promocion-a-test-y-prod.md) |
+| **ECR** | 6 repositorios compartidos por los tres ambientes, en el root `infra/global`: la misma imagen (tag = SHA) se promueve de dev a test y a prod. Se guardan las últimas 10 imágenes, y las que tienen un tag `v*` (por ejemplo `v1.0.0`) se conservan siempre, para poder volver a esas versiones con el [rollback](rollback.md) | [ADR-0012](adr/ADR-0012-repositorios-ecr-compartidos.md), [ADR-0013](adr/ADR-0013-configuracion-repositorios-ecr.md), [ADR-0039](adr/ADR-0039-promocion-a-test-y-prod.md) |
 | **Logs** | Un log group por servicio y ambiente (`/ecs/tero-ENV/<servicio>`), con los logs en JSON | [ADR-0023](adr/ADR-0023-formato-comun-de-logs.md), [ADR-0024](adr/ADR-0024-logs-en-cloudwatch.md) |
 | **Métricas y dashboard** | Container Insights da las métricas por servicio, y un dashboard de CloudWatch en Terraform las junta con las del ALB | [ADR-0018](adr/ADR-0018-container-insights.md), [ADR-0037](adr/ADR-0037-metricas-y-dashboard-de-cloudwatch.md) |
 | **Alarmas y alertas** | Dos alarmas (un servicio sin tasks y errores 5xx en el ALB) publican en un tema SNS cuando se disparan y cuando vuelven a OK. Una Lambda suscrita al tema arma el mensaje y lo manda al canal de Discord. La Lambda está fuera de la VPC, así que sale a internet sin depender del NAT | [ADR-0031](adr/ADR-0031-lambda-de-alertas-a-discord.md), [ADR-0035](adr/ADR-0035-alarmas-de-cloudwatch.md), [ADR-0040](adr/ADR-0040-lambda-de-alertas-con-terraform.md) |
