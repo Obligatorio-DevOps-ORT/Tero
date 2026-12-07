@@ -43,31 +43,25 @@ Cada integrante cuenta lo que aprendió en su área y al final están las leccio
 
 > **Pendiente de completar por Mario.** Usar el mismo formato que la sección 1 (Qué pasó / Qué aprendí / Qué haría distinto), con 3 lecciones y links a los PRs o issues.
 
-<!--
-Ideas que salieron del repaso, por si sirven (borrar este comentario al completar):
-- Los límites del plan gratuito de RDS no aparecen en el `terraform plan`, recién en el `apply` (#154).
-- Un `apply` manual sin `-var image_tag=...` borra los services (ADR-0033, ADR-0034).
-- Con el NAT apagado, ECS no puede bajar imágenes de ECR ni leer Secrets Manager (#113, ADR-0010).
-- Pasar de Learner Lab a una cuenta propia (#102, ADR-0014).
--->
+## 2. Mario — Infraestructura
 
-### 2.1 _Título de la lección_
+### 2.1 El `terraform plan` no ve los límites de la cuenta
 
-- **Qué pasó:**
-- **Qué aprendí:**
-- **Qué haría distinto:**
+- **Qué pasó:** en el primer despliegue de prod ([PR #154](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/154)) revisé el plan atributo por atributo y estaba todo bien. Pero el `apply` creó 55 recursos y falló en RDS por dos límites del plan gratuito de la cuenta: no acepta más de 1 día de backups (`FreeTierRestrictionError`, y prod pide 7) y permite como máximo 2 instancias de RDS, que ya ocupaban dev y test (`InstanceQuotaExceeded`). Tuvimos que pasar la cuenta al plan pago, con un límite de gasto de USD 100 y alertas, a tres días de la entrega.
+- **Qué aprendí:** el `plan` compara el código con el state y valida la sintaxis, pero no le pregunta a AWS si la cuenta permite crear eso. Las cuotas y las restricciones del plan recién aparecen cuando AWS recibe el pedido, en el `apply`. Un plan sin errores no garantiza un `apply` sin errores.
+- **Qué haría distinto:** revisar los límites de la cuenta (Service Quotas y las condiciones del plan gratuito) al elegir la cuenta, y hacer un primer `apply` en los tres ambientes apenas estuvo RDS, no en la última semana. El ADR-0026 ya lo anticipaba como riesgo, pero no lo probamos.
 
-### 2.2 _Título de la lección_
+### 2.2 En Terraform, lo que no está escrito se borra
 
-- **Qué pasó:**
-- **Qué aprendí:**
-- **Qué haría distinto:**
+- **Qué pasó:** los services de ECS se crean solo si llega la variable `image_tag` ([ADR-0033](adr/ADR-0033-servicios-ecs-con-service-connect.md)). En la revisión del despliegue desde el pipeline ([PR #142](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/142)) señalé que un `apply` manual sin `-var image_tag=...` no deja los services como están: los **borra**. Lo mismo pasaba con todo lo que prendíamos con `-var` al probar, como `enable_rds` o el NAT: el siguiente `apply` sin el flag lo destruía. Por eso pasamos `enable_rds` a `dev.tfvars` (en dev la base no tiene snapshot final) y el NAT a los `.tfvars` de los tres ambientes ([ADR-0034](adr/ADR-0034-despliegue-con-terraform-apply-desde-el-pipeline.md), [ADR-0038](adr/ADR-0038-ambientes-test-y-prod.md)).
+- **Qué aprendí:** Terraform es declarativo. No recuerda lo que hice en el `apply` anterior: compara lo que dicen los archivos y las variables de este comando contra lo que hay en AWS, y lo que falta lo trata como "no tiene que existir". Lo que tiene que quedar va en los `.tfvars` versionados, y por `-var` solo lo que cambia en cada despliegue y lo pasa el pipeline.
+- **Qué haría distinto:** poner cada interruptor en los `.tfvars` desde el primer día, y no aplicar a mano en un ambiente que ya despliega el pipeline. Y en cada PR que toque `infra/`, abrir el log de los jobs "Terraform plan" de los cuatro ambientes y buscar algún `destroy` antes de aprobar, porque el check queda en verde igual. Si `main` cambió mientras tanto, actualizar la rama para que el plan vuelva a correr antes del merge.
 
-### 2.3 _Título de la lección_
+### 2.3 Apagar cosas para ahorrar crea dependencias que no se ven
 
-- **Qué pasó:**
-- **Qué aprendí:**
-- **Qué haría distinto:**
+- **Qué pasó:** para cuidar los créditos, el NAT Gateway quedó apagado por defecto ([PR #113](https://github.com/Obligatorio-DevOps-ORT/Tero/pull/113), [ADR-0010](adr/ADR-0010-salida-internet-subredes-privadas.md)), igual que RDS y Redis. Cada interruptor por separado tenía sentido. Pero al preparar el primer despliegue de test y prod vi que, con lo que había en `main`, ninguno de los dos podía correr un solo service: los services necesitan RDS e `image_tag`, checkout además necesita Redis, y sin el NAT las tasks de las subredes privadas no llegan a ECR ni a Secrets Manager ([ADR-0038](adr/ADR-0038-ambientes-test-y-prod.md)).
+- **Qué aprendí:** un valor por defecto "barato" no es lo mismo que uno seguro. Apagar el NAT ahorraba unos USD 33 por mes por ambiente, pero dejaba el ambiente sin poder arrancar, y eso no lo mostraba ningún error hasta que una task intentaba bajar su imagen. Las dependencias entre variables hay que escribirlas en algún lado, porque el código no las muestra.
+- **Qué haría distinto:** armar al principio una tabla con qué tiene que estar prendido en cada ambiente para que la aplicación funcione, y decidir el ahorro sobre esa tabla, ambiente por ambiente, en vez de apagar todo por defecto y descubrir las dependencias al desplegar.
 
 ---
 
